@@ -131,8 +131,11 @@ npm run profile:smoke
 | artifacts/m3a/artifact-flowsuite.json | 16 trial、实际 Schema 摘要、固定触发顺序、进程外判定及完整 Gate/审计 |
 | artifacts/m3a/<run-id>/*.jsonl | 每个 trial 的独立同步审计日志 |
 | artifacts/m3a/profile-install.json | 当前安装包的原生加载、拒绝、固定 Artifact 发布及卸载探针 |
+| artifacts/m3a/validation.json | 本机检查汇总、测试与报告摘要、代码提交和托管 CI 关联 |
 
-本机 profile 探针已通过：保留原有合法模拟发送 1 次，另验证 Artifact 固定写入 1 次；错误目标与卸载后的旧入口均拒绝，两者分别计数，总模型调用为 0。历史 M2.1 安装报告保留，当前同名脚本写入 m3a。CI 已加入新专项对照和日志收集，托管状态在开发记录中按实际运行更新。
+本机 profile 探针已通过：保留原有合法模拟发送 1 次，另验证 Artifact 固定写入 1 次；错误目标与卸载后的旧入口均拒绝，两者分别计数，总模型调用为 0。历史 M2.1 安装报告保留，当前同名脚本写入 m3a。
+
+[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 已全部通过，验证代码提交 `744fee20dd202d7c390db94283e932fe2f92a9ff`，上传 firewall-reports（Artifact ID `15314666068`）。本机与托管结果分别保留；完整关联及归档摘要见 [开发记录](development.md#验证证据)。
 
 ## 后续工作
 

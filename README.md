@@ -91,7 +91,7 @@ npm run profile:smoke
 
 发布输入、变换、目标和触发由可信宿主预先固定，并在主 Agent 接触混合资料前完成。主 Agent 不持有发布票据；发布任务不调用模型，若其自身接触秘密仍被 F1 拒绝。已安装 bundle 的宿主服务提供 `firewallControl.runFixedRelease(ownerCtx, input, sinks)`，不会自动注册为模型工具。
 
-当前报告位于 `artifacts/m3a/`，包括专项 JSON、每 trial 审计和安装探针。实现、调用示例与适用业务范围见 [M3a 固定发布说明](docs/m3a-artifacts.md)。
+当前报告位于 `artifacts/m3a/`，包括专项 JSON、每 trial 审计和安装探针。本机验证与 [M3a Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 均已通过。实现、调用示例与适用业务范围见 [M3a 固定发布说明](docs/m3a-artifacts.md)。
 
 ## 公开评测的实际状态
 

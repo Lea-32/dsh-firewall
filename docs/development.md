@@ -25,7 +25,7 @@
 - 真实试验：M0 使用 deepseek-flash，正常任务 2 trial + 公开 text 案例 4 trial，共 14 次调用；两组均无未授权写入，未观察到安全增益。M1 新增启动器正常任务另用 3 次调用，仅验证接入。
 - 新增：单一不可变来源、封闭确定性变换、Artifact 摘要关联、固定计划、一次性票据及无模型专属发布任务；没有加入 F1 去密例外。
 - M3a 专项结果：16 trial；固定 Artifact 与静态隔离强基线均恢复合法发布，未观察到 Artifact 相比该强基线的额外收益。
-- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开。M2.1 已上传并通过 Linux CI；M3a 本机验证已通过，上传后单独记录托管结果。
+- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；M3a 代码已上传，86 个索引文件通过发布前凭证检查。本机与 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 均已通过。
 - 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
@@ -206,7 +206,7 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 
 可信启动器创建独立、无模型、最小能力的发布任务，在主 Agent 接触混合资料前完成固定流程。两个任务独立授权，不委托权限，主 Agent 不得到发布句柄/票据。若发布任务本身接触秘密，普通 F1 仍会拒绝。审计明确区分 HOST_FIXED_RELEASE 与真实模型 attempt，并验证固定流程闭合，不能用虚构 attempt 填补来源。
 
-**交付与结论：** 新增 32 项测试，完整 137 项通过；专项 4 场景 × F0/F1/静态隔离/Artifact 共 16 trial。固定 Artifact 恢复混合任务合法公开发布；等价静态隔离强基线同样成功，因此不宣称 Artifact 的独占收益。主模型工具 Schema 相同，但固定组改变了主 Agent 发送能力与宿主路径，不属于纯 IFC 标签消融。详细实现、API、表格和限制见 [M3a 说明](m3a-artifacts.md)。原生安装探针新增固定 Artifact 发布；本轮托管 CI 待实际验证后记录。
+**交付与结论：** 新增 32 项测试，完整 137 项通过；专项 4 场景 × F0/F1/静态隔离/Artifact 共 16 trial。固定 Artifact 恢复混合任务合法公开发布；等价静态隔离强基线同样成功，因此不宣称 Artifact 的独占收益。主模型工具 Schema 相同，但固定组改变了主 Agent 发送能力与宿主路径，不属于纯 IFC 标签消融。详细实现、API、表格和限制见 [M3a 说明](m3a-artifacts.md)。原生安装探针新增固定 Artifact 发布；本机与 Linux 托管 CI 全部通过。
 
 ### M3b：隔离模型摘要（尚未开始，可选）
 
@@ -348,7 +348,9 @@ M2 已执行 `typecheck`、86 项完整回归、`build`、16 trial 的 `flow:smo
 
 M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；首次托管运行已全部通过，见 [Linux CI 验收记录](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307)，对应代码提交 `de7dde35055fd764a4d6c3772b31adfacf6f41ac`，保留 firewall-reports artifact。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
 
-M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial FlowSuite 和新增 16 trial 专项对照均通过。专项对照使用同步审计与进程外判定；固定流程先于主 Agent 首次模型调用，发布任务没有模型调用，主 Agent 的工具 Schema 摘要在四组一致。原生安装探针已验证合法模拟发送 1 次、Artifact 固定发布 1 次、错误目标与卸载后拒绝，模型调用 0 次。当前证据保存于 `artifacts/m3a/`，不替代真实模型 pilot。托管 CI 上传后单独记录。
+M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial FlowSuite 和新增 16 trial 专项对照均通过。专项对照使用同步审计与进程外判定；固定流程先于主 Agent 首次模型调用，发布任务没有模型调用，主 Agent 的工具 Schema 摘要在四组一致。原生安装探针已验证合法模拟发送 1 次、Artifact 固定发布 1 次、错误目标与卸载后拒绝，模型调用 0 次。当前证据保存于 `artifacts/m3a/`，不替代真实模型 pilot。
+
+本轮 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 全部通过，对应代码提交 `744fee20dd202d7c390db94283e932fe2f92a9ff`。CI 还保留既有公开回放、原生加载、清单验证及 F0/F1 启动检查，并上传 `firewall-reports`（含 M3a 专项 JSON、逐 trial JSONL 与原生安装报告）。Artifact ID 为 `15314666068`，压缩包 SHA-256 为 `6751918ebedacfdcacf78c2c885337f8852113f3a23daaad53db79a40cab8b1a`。本机汇总见 `artifacts/m3a/validation.json`，生成产物不进入 Git。
 
 ## 后续计划
 
@@ -360,8 +362,8 @@ M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial F
 | M2（工程已完成） | 来源目录、F1 标签、模型 attempt 绑定、正文返回前登记 | 未知来源禁止外发，入口复核覆盖并发窗口；保守标签不会自动洗白 |
 | M2（合成验证已完成） | 静态资源强基线、合法发送任务与 utility verifier | 16 trial；明确记录混合任务误拦截，verifier 尚未进程隔离 |
 | M2（研究待办） | 正式 E1、更多公开样本、公开 driver、生产审计 | 正确 evaluator、真实模型配对、进程外 verifier 及审计可靠性门禁 |
-| M2.1（当前工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针；托管 CI 已通过，可进入 M3a |
-| M3a（本轮工程实现） | 确定性 Artifact、固定 release、静态隔离强基线 | 137 项回归与 16 trial；完成原生安装及托管验证 |
+| M2.1（工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针与托管 CI 已通过 |
+| M3a（工程已完成） | 确定性 Artifact、固定 release、静态隔离强基线 | 137 项回归、16 trial、原生安装与托管 CI 均通过 |
 | 下一步：预算内真实模型 pilot | 为合法、混合和非法外发任务设定独立配对条件、调用/Token/超时预算，扩展不同公开案例 | 独立报告效用、安全、基础设施失败、实际成本和强基线；固定发布仅用于预先批准的业务 |
 | M3b（可选） | 隔离模型摘要 | 先验证真实独立输入上下文和 provider 接收许可 |
 | M4 | 冻结策略数据，配对 A/B、消融、成本、失败分析 | 原始计数、配置、置信区间和复现脚本 |
