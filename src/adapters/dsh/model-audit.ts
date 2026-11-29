@@ -11,6 +11,7 @@ export function installModelAudit(ctx: Context, audit: ExecutionAudit,
   const calls = new WeakMap<TaskContext, Map<string, string>>();
   ctx.on('llm/stream', async function* (options, next) {
     const task = options.sessionId === undefined ? undefined : resolve(String(options.sessionId));
+    if(task!==undefined&&audit.isFixedReleaseTask(task.taskId)) throw new AuthorizationError('UNSUPPORTED_EXECUTION_PATH');
     if (task === undefined) throw new AuthorizationError('TASK_NOT_BOUND');
     audit.assertHealthy();
     const attempt = flow?.beginAttempt(task);

@@ -31,6 +31,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run flow:smoke
+      - run: npm run artifact:smoke
       - run: npm run profile:smoke
       - run: npm run smoke
       - run: npm run bench:inspect
@@ -49,4 +50,7 @@ jobs:
             artifacts/m2/*.jsonl
             artifacts/m21/*.json
             artifacts/m21/*.jsonl
+            artifacts/m21/*/*.jsonl
+            artifacts/m3a/*.json
+            artifacts/m3a/*/*.jsonl
           if-no-files-found: ignore

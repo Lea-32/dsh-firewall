@@ -238,6 +238,25 @@ export class ExecutionGate {
       allowed: true, permitId: permit.id, capabilityId: permit.chain[0]!.id, outcome });
   }
 
+  /** 受控 Artifact 服务复核实际已提交的执行许可；伪造 token 或参数不能直接调用服务。 */
+  assertDispatch(token: symbol, request: GovernedRequest): void {
+    const reason=this.checkTask(request.task,this.readClock());
+    if(reason!==undefined) throw new AuthorizationError(reason);
+    this.audit.assertHealthy();
+    const permit=this.dispatched.get(token);
+    if(permit===undefined) throw new AuthorizationError('PERMIT_MISSING');
+    if(!this.sameRequest(permit.request,request)) throw new AuthorizationError('PERMIT_MISMATCH');
+    if(this.readClock()>=permit.expiresAt) throw new AuthorizationError('PERMIT_EXPIRED');
+    for(const link of permit.chain){
+      const record=this.capabilities.get(link.id);
+      if(record===undefined||record.revoked||this.lastNow>=record.value.expiresAt) throw new AuthorizationError('CAPABILITY_INACTIVE');
+      if(record.revision!==link.revision) throw new AuthorizationError('POLICY_CHANGED');
+    }
+  }
+
+  /** 来源计划与发布票据复用 Gate 的单调时钟；读时钟也会触发故障关闭。 */
+  currentTime(): number { return this.readClock(); }
+
   /** 只释放尚未执行的预占；最终通知不能退还已经消费的额度。 */
   forget(token: symbol): void { this.release(token); }
 

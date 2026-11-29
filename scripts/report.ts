@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 在项目 artifacts 目录保存包含版本摘要的机器可读验证结果。 */
-export async function writeReport(name: string, report: object, milestone: 'm0' | 'm1' | 'm2' | 'm21' = 'm0'): Promise<string> {
+export async function writeReport(name: string, report: object, milestone: 'm0' | 'm1' | 'm2' | 'm21' | 'm3a' = 'm0'): Promise<string> {
   const directory = resolve('artifacts', milestone);
   await mkdir(directory, { recursive: true });
   const path = resolve(directory, `${name}.json`);

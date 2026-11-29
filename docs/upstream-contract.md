@@ -68,3 +68,11 @@ Messages 使用官方 DeepSeekAdapter / resolveAdapterOptions，未重写 SSE �
 `ToolExecution.callId` 与官方流的完整 tool-call block 用于关联 attempt，实际权限仍只依赖 opaque token 和任务句柄。`tools/result` 观察器失败由官方运行时吞并记录，不能改变已发生效果，因此 Firewall 同时把审计标记为不健康，试验 verifier 将该运行判为不可判定。
 
 安装启动的工作目录与 home 均隔离，避免官方 CLI 自动读取本项目模型 `.env`；本项目配置解析器与官方 CLI 的环境文件规则不能混为一谈。详细复现见 [M2.1 验证说明](m21-validation.md)。
+
+## M3a Artifact 接入
+
+prepare/publish 继续使用锁定官方 native executor、Guard、冻结参数对象和 opaque token，不新增执行器或 F1 放行分支。Artifact 服务核对实际已消费请求的完整绑定；计划和来源提取器中的领域错误保留稳定原因码。
+
+固定发布任务由宿主单独创建并显式标记 HOST_FIXED_RELEASE，执行两次原生工具调用、不调用模型；同一任务若尝试模型请求则拒绝。已安装 bundle 的宿主服务新增 `runFixedRelease(ownerCtx, input, sinks)`，必须显式传入调用方 Context 来确定 Agent 的结构生命周期；借用服务提供方 Context 曾导致原生 profile 中 Agent 创建未完成。修复后安装探针完成实际发布与清理。根卸载仍关闭所有任务，旧入口不能再次发布。
+
+当前安装探针增加公开固定摘录与一次性发布，结果另保存到 artifacts/m3a。完整适用范围见 [M3a 说明](m3a-artifacts.md)。

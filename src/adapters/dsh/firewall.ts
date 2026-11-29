@@ -190,7 +190,7 @@ export class DshFirewall {
         || (resource.destinationId !== undefined && (typeof resource.destinationId !== 'string' || !resource.destinationId))) {
         throw new Error('资源解析结果无效');
       }
-    } catch { throw new FirewallError('INVALID_ARGUMENTS'); }
+    } catch(error) { throw new FirewallError(error instanceof AuthorizationError ? error.code : 'INVALID_ARGUMENTS'); }
     this.correlate!(exec, task);
     return { task, toolId: exec.name, action: descriptor.action, schemaVersion: descriptor.schemaVersion,
       resourceIds: [...resource.resourceIds].sort(),

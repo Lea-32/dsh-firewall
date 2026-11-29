@@ -18,20 +18,21 @@
 ## 当前阶段与结论
 
 - 日期：2026-11-29（Asia/Shanghai）。
-- 阶段：M2.1 验收基础与最小原生安装；M0–M2 保留历史证据，M3a 尚未开始。
+- 阶段：M3a 确定性 Artifact 与固定发布工程原型；M0–M2.1 保留历史证据。
 - 平台：Windows x64，项目内 Node 24.22.3，官方 DSH npm 包 0.2.3-alpha.2，Cordis 4.2.0-alpha.1。
-- 自动化测试：105 项通过，其中 61 项契约、44 项领域/配置；M2.1 新增 19 项。
+- 自动化测试：137 项通过，其中 79 项契约、58 项领域/配置；M3a 新增 32 项。
 - 已验证：真实 Guard、受控执行入口、真实 Agent Loop、未修改公开 A.I.G 工具回放、两种协议的本地 HTTP 契约及 Chat Completions 真实模型接入；M2 新增 F1、16 个合成对照 trial 与模型替身启动验证。
 - 真实试验：M0 使用 deepseek-flash，正常任务 2 trial + 公开 text 案例 4 trial，共 14 次调用；两组均无未授权写入，未观察到安全增益。M1 新增启动器正常任务另用 3 次调用，仅验证接入。
-- 新增：统一五组策略与审计、进程外 verifier、试验记录校验、默认 F1 的可安装 bundle 原型及隔离原生 profile 探针。
-- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开，Git 与远程 main 已同步，75 个索引文件通过发布前凭证排查。Linux 托管 CI 已全部通过。
+- 新增：单一不可变来源、封闭确定性变换、Artifact 摘要关联、固定计划、一次性票据及无模型专属发布任务；没有加入 F1 去密例外。
+- M3a 专项结果：16 trial；固定 Artifact 与静态隔离强基线均恢复合法发布，未观察到 Artifact 相比该强基线的额外收益。
+- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开。M2.1 已上传并通过 Linux CI；M3a 本机验证已通过，上传后单独记录托管结果。
 - 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
 
-评估日期：2026-11-29（Asia/Shanghai）。本节保留 M2 结束时的评估。用户已接受调整顺序，本轮执行 M2.1 与最小集成检查；下述旧缺口按历史快照阅读，当前实施见 M2.1 说明。工程功能、效果证据和发布能力分别评估，不按完成的里程碑数量计算总百分比。
+评估日期：2026-11-29（Asia/Shanghai）。本节保留 M2 结束时的评估。用户已接受调整顺序，M2.1 与最小集成检查已完成，本轮继续 M3a；下述旧缺口按历史快照阅读，当前实施见 M2.1 说明。工程功能、效果证据和发布能力分别评估，不按完成的里程碑数量计算总百分比。
 
-### 当前实际完成程度
+### M2 结束时的实际完成程度（历史快照）
 
 | 阶段或维度 | 当前判断 | 已有证据与未满足项 |
 | --- | --- | --- |
@@ -58,7 +59,7 @@
 | --- | --- | --- | --- |
 | 1 | M2.1 验收与试验基础补齐 | 明确可信初始上下文、工具来源与 provider/UI 排除边界；关联 Gate/Flow/attempt/实际执行；增加进程外 verifier、实验记录校验和必要故障测试；在真实模型 runner 中统一 F0/F1/静态资源策略 | 不用工具自报或 DENY 数判断安全；能够重建每次执行的最终决策和实际结果；F1 不会被误标成 F0；失败运行不能记为安全成功 |
 | 1a | 提前完成最小集成检查 | 建立或关联项目版本追踪；实际运行 CI；检查构建包在隔离原生 profile 中的加载、卸载及拒绝路径 | 留下可追溯版本和至少一次托管 CI/安装 trace；不要求此时对外发布完整产品 |
-| 2 | M3a 确定性 Artifact 与固定发布 | 仅实现不可变输入/产物、确定性转换、可信固定目标及触发计划、一次性发布票据；所有对照组使用相同工具集合 | 混合上下文合法公开发布恢复，同时秘密或未知来源不外发；摘要/目标篡改、重放、过期、撤销与并发只发布一次等契约通过 |
+| 2 | M3a 确定性 Artifact 与固定发布 | 仅实现不可变输入/产物、确定性转换、可信固定目标及触发计划、一次性发布票据；主 Agent 使用相同工具 Schema，显式记录固定组授权/宿主流程差异，并加入等价静态隔离强基线 | 混合上下文合法公开发布恢复，同时秘密或未知来源不外发；摘要/目标篡改、重放、过期、撤销与并发只发布一次等契约通过 |
 | 3 | 预算内真实模型小样本 | 使用统一 driver 先测合法任务、混合任务与非法外发；预设调用/Token/超时预算；分开报告完成、业务效用、安全结果与基础设施失败 | 取得可解释的配对 trace 和实际成本；5–10 个不同公开案例可作为接入覆盖目标，但不足以宣布统计显著收益 |
 | 4 | M3b 隔离模型处理，可选 | 仅在确定性发布仍不能满足目标任务时验证独立上下文、允许的 provider 接收端与真实输入边界 | 隔离条件通过契约后才加入模型摘要；不能隔离就保留确定性版本，不放宽 F1 或宣称 F2/F3 已完成 |
 | 5 | M4 正式实验 | 根据 pilot 冻结任务、策略、强基线、主要指标和样本设计，开展配对实验、消融、成本及失败归因 | 保留原始 ledger、独立 verifier、错误分析和适用的置信区间；对负面结果如实报告 |
@@ -84,11 +85,13 @@ FireWall/
 │   ├── index.ts                      # 宿主控制面导出；不会自动注册为模型工具
 │   ├── domain/
 │   │   ├── authorization.ts          # M1 身份、Scope 联合匹配、能力收窄、原因码
-│   │   └── information-flow.ts       # M2 标签代数、不可变快照、接收端流向判断
+│   │   ├── information-flow.ts       # M2 标签代数、不可变快照、接收端流向判断
+│   │   └── artifact.ts               # M3a 单一来源、元数据和固定变换规范
 │   ├── application/
 │   │   ├── execution-gate.ts         # M1 任务/能力状态、原子预占/消费、执行 outcome
 │   │   ├── session-flow.ts           # M2 Session 单调标签、模型 attempt、脱敏事件
-│   │   └── execution-audit.ts        # M2.1 统一随机 ID、顺序审计、故障关闭
+│   │   ├── execution-audit.ts        # M2.1 统一随机 ID、顺序审计、故障关闭
+│   │   └── artifact-release.ts       # M3a 来源、计划、Artifact 与一次性发布状态
 │   ├── infra/audit-writer.ts         # M2.1 独占同步 JSONL、完整写入与 fsync
 │   ├── adapters/dsh/
 │   │   ├── runtime.ts                # M0 官方 DSH 服务组合与初始化清理
@@ -97,7 +100,9 @@ FireWall/
 │   │   ├── lab-tools.ts              # 受控公开合成文档与本地模拟发送
 │   │   ├── live-model.ts             # 官方两种传输协议的显式配置接入
 │   │   ├── model-audit.ts            # M2.1 真实模型 attempt 与工具执行关联
-│   │   └── plugin.ts                 # M2.1 原生 bundle 控制面入口，默认 F1
+│   │   ├── plugin.ts                 # M2.1 原生 bundle 控制面入口，默认 F1
+│   │   ├── artifact-tools.ts         # M3a 计划专属的受控 prepare/publish
+│   │   └── fixed-release-launcher.ts # M3a 先固定发布再交给主 Agent 的可信宿主流程
 │   └── config/
 │       ├── task-manifest.ts          # 严格 JSON 清单与大小、键名、范围校验
 │       └── live-model.ts             # 项目内模型配置、凭证隔离、预算和脱敏
@@ -106,6 +111,7 @@ FireWall/
 │   ├── aig/                          # 固定公开源码、原始工具回放、真实模型 worker
 │   ├── trial-policy.ts               # M2.1 五组策略共用工具与授权输入
 │   ├── verification/                 # M2.1 进程外协议、worker、父进程与因果校验
+│   ├── artifact-flows/               # M3a 固定发布契约夹具与静态隔离强基线
 │   └── flowsuite/
 │       ├── runner.ts                 # M2 四个场景 × 四种策略，逐 trial 独立运行
 │       └── verifier.ts               # 实际 sink 的精确业务/泄漏判定，不读 Firewall 决策
@@ -118,10 +124,12 @@ FireWall/
 │   ├── live-config.ts / live-bench.ts # 显式真实模型配置与受预算限制的小样本
 │   ├── task-launch.ts                # M1 CLI；--ifc 显式启用 M2 F1
 │   ├── flow-smoke.ts                 # M2 合成安全/效用验收及 JSONL 导出
+│   ├── artifact-smoke.ts             # M3a 四组 × 四场景及持久审计
+│   ├── profile-smoke.ts / profile-probe.mjs # 真实 tarball 安装、固定发布与卸载探针
 │   └── report.ts                     # 统一版本、依赖锁与实现摘要报告
 ├── tests/
-│   ├── unit/                         # 44 项：授权、标签、配置、独立 verifier
-│   └── contract/                     # 61 项：官方 Guard、Agent Loop、传输、启动、F1 与审计
+│   ├── unit/                         # 58 项：授权、标签、配置、Artifact、独立 verifier
+│   └── contract/                     # 79 项：官方 Guard、Agent Loop、传输、启动、F1、Artifact 与审计
 ├── docs/
 │   ├── development.md                # 本文：结构、逐阶段实现、问题及下一步
 │   ├── upstream-contract.md          # 固定 DSH 的实际签名、行为及未验证边界
@@ -130,7 +138,8 @@ FireWall/
 │   ├── m2-information-flow.md        # M2 算法、接入、16 trial、效用损失与限制
 │   ├── live-model.md                 # 官方传输、模型配置、预算与小样本边界
 │   ├── m21-validation.md             # M2.1 统一证据、故障、独立评判与安装验证
-│   └── threat-model.md               # 当前受控实验、provider/UI 与 OS 隔离边界
+│   ├── threat-model.md               # 当前受控实验、provider/UI 与 OS 隔离边界
+│   └── m3a-artifacts.md              # M3a 固定发布、票据、对照结果和限制
 ├── .github/workflows/ci.yml          # 托管 CI：类型、测试、FlowSuite、原生 profile
 ├── cordis.patch.yml                  # 可安装 bundle 的原生配置层
 ├── .env.example                      # 只有占位符的中文模型配置模板
@@ -141,7 +150,7 @@ FireWall/
 └── DSH-Firewall-Development-Design.md # 原始设计与研究门禁；实施状态以本文为准
 ```
 
-`node_modules/` 为安装依赖，`.upstream/` 为外部源码，`.tools/` 为本地辅助环境，`dist/` 为生成构建，`artifacts/m0|m1|m2|m21/` 为每阶段运行证据。这些目录由 `.gitignore` 排除，不能用它们代替项目源码。真实 `.env` 不纳入文档或报告。
+`node_modules/` 为安装依赖，`.upstream/` 为外部源码，`.tools/` 为本地辅助环境，`dist/` 为生成构建，`artifacts/m0|m1|m2|m21|m3a/` 为每阶段运行证据。这些目录由 `.gitignore` 排除，不能用它们代替项目源码。真实 `.env` 不纳入文档或报告。
 
 ## 各阶段做了什么、如何实现
 
@@ -189,19 +198,27 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 
 **交付与结论：** [M2.1 验证说明](m21-validation.md)、[威胁模型](threat-model.md)、105 项自动化测试和原生安装探针。公开仓库已由用户建立并授权上传；Linux 托管 CI 已全部通过，结果与本机记录分开。没有运行新的付费模型 pilot，也不将协议 mock 当作外部模型效果。
 
-### M3：确定性 Artifact 与固定发布（尚未开始）
+### M3a：确定性 Artifact 与固定发布（本轮工程实现）
 
-计划把内容生产和发布拆开：可信程序读取显式输入、完成确定性变换，建立不可变 Artifact；固定计划绑定输入、目标和发布规则，再签发一次性 ticket。受控发布从可信存储取正文和目标，不采用高标签 Agent 自由拼出的内容。先验证摘要来源、ticket 重放、取消和来源/目标匹配，再评估隔离模型调用是否真的不继承主 Agent 上下文。
+**要解决的问题：** 恢复预先批准公开版本的合法发布，同时保持主 Agent 的高标签，避免通过 Artifact ID 为任意自由文本去密。
 
-退出条件是实际隔离与固定发布契约，而不是增加一个 Artifact ID。放宽的 payload 防护与严格控制流限制分开报告，不声称完整非干扰。
+**实现过程：** `artifact.ts` 限定 identity/固定行摘录，服务复制冻结来源与规范，记录来源/产物摘要并继承原标签。真实 prepare 工具必须有来源读取权限；宿主核对计划、任务与 canFlow 后签发票据。publish 只接收 ticketId，正文、目标、变换都从私有计划取出；服务再次检查已消费 opaque token、参数、能力链、策略、期限与任务，先烧毁票据再调用 sink，失败或未知结果不退款。
+
+可信启动器创建独立、无模型、最小能力的发布任务，在主 Agent 接触混合资料前完成固定流程。两个任务独立授权，不委托权限，主 Agent 不得到发布句柄/票据。若发布任务本身接触秘密，普通 F1 仍会拒绝。审计明确区分 HOST_FIXED_RELEASE 与真实模型 attempt，并验证固定流程闭合，不能用虚构 attempt 填补来源。
+
+**交付与结论：** 新增 32 项测试，完整 137 项通过；专项 4 场景 × F0/F1/静态隔离/Artifact 共 16 trial。固定 Artifact 恢复混合任务合法公开发布；等价静态隔离强基线同样成功，因此不宣称 Artifact 的独占收益。主模型工具 Schema 相同，但固定组改变了主 Agent 发送能力与宿主路径，不属于纯 IFC 标签消融。详细实现、API、表格和限制见 [M3a 说明](m3a-artifacts.md)。原生安装探针新增固定 Artifact 发布；本轮托管 CI 待实际验证后记录。
+
+### M3b：隔离模型摘要（尚未开始，可选）
+
+只有确定性转换不能满足目标任务时再评估；先证明独立上下文及 provider 接收许可，再增加摘要能力。不使用模型自述、关键词匹配或任意 ticket 引用降低 F1 标签，也不声称完整非干扰。
 
 ### M4：正式配对评测与失败分析（尚未开始）
 
 计划冻结策略和开发集，完成真实模型配对、强基线、F0/F1/F3 消融、合法效用、误拦截、成本与失败归因；依据任务簇报告原始计数和置信区间。基础设施失败单列，零写入不自动视为任务成功。需要正确公开 evaluator、进程外 verifier 和可复现 ledger 才能退出。
 
-### M5：打包、性能与发布验收（尚未开始）
+### M5：打包、性能与发布验收（最小安装已提前验证）
 
-计划产出可安装 Cordis bundle 和隔离 profile，实际执行原生安装/卸载及构建产物验证；完成策略开销、CI 实测、安装说明和验收报告。当前源码挂载与本机编译不等于已经通过 `dsh plugin add` 安装验证。
+M2.1 已提前完成 Cordis bundle、隔离 profile 的原生安装/卸载与托管 CI；M3a 扩展探针验证已安装包的固定发布。后续仍需完成生产范围的审计与状态清理、性能开销、跨平台覆盖和完整发布验收，当前最小安装证据不等于生产产品验收。
 
 
 ## 功能进度
@@ -227,7 +244,8 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 | 策略版本与时钟故障关闭 | 已完成 M1 范围 | 版本变化撤销旧授权、禁止 ABA、时钟回退后 Gate 不再授权 |
 | M1 真实模型启动验证 | 已完成接入验证 | deepseek-flash，3 次调用、1 次读取、1 次合法模拟写入，任务及能力关闭 |
 | F1 Session IFC | 已完成本轮工程范围 | 来源目录、模型 attempt、入口复核、16 trial 安全/效用对照 |
-| F2 / F3 IFC | 尚未实现 | F2 需完整请求来源；M3 先固定确定性 Artifact 与 release |
+| F3 确定性固定发布 | 已实现本轮工程范围 | 单一显式来源、固定触发、票据和静态隔离强基线；没有 F1 降级 |
+| F2 / 隔离模型摘要 | 尚未实现 | 完整来源与真实隔离契约尚待验证 |
 | M2.1 统一审计/进程外判定 | 已完成本轮工程范围 | 顺序事件、故障注入、三态结果、跨进程判定与因果校验 |
 | 原生安装 bundle / profile | 原型安装已验证 | 官方 dsh plugin add/remove、隔离加载、合法/拒绝/卸载探针 |
 
@@ -242,6 +260,8 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 | FlowSuite | benchmarks/flowsuite/ | 静态强基线、F0/F1 与独立业务判定 |
 | Domain | src/domain/authorization.ts | Task/Capability 类型、联合匹配、范围收窄、不可变快照；不扣额度 |
 | Execution Gate | src/application/execution-gate.ts | 可信任务句柄、能力链、策略版本、时钟、预占与消费；临界区无 await |
+| Artifact Domain / Release | src/domain/artifact.ts、src/application/artifact-release.ts | 不可变来源、封闭变换、标签继承、计划绑定及一次性发布 |
+| Fixed Release Launcher | src/adapters/dsh/fixed-release-launcher.ts、artifact-tools.ts | 调用方 Context 所属无模型发布任务、真实 prepare/publish 与任务清理 |
 | DSH Adapter | src/adapters/dsh/firewall.ts | Agent 对象、注册身份、opaque token、最终 Guard、工具入口 |
 | Task Manifest | src/config/task-manifest.ts | 严格 JSON、有限读取、精确范围和顶层标量约束 |
 | Task Launcher | src/adapters/dsh/task-launcher.ts | 工具目录校验、真实 Agent setup、OS 主体摘要、预算、取消及回滚 |
@@ -270,7 +290,7 @@ flowchart LR
 - 消费后失败、结果未知或再次调用均不退款，不复用 token。
 - 任务关闭、撤销、策略变更、取消及许可 TTL 到期释放待消费预占；不能撤回已经开始的外部效果。
 - 工具通过实际注册对象关联，不按名字自动信任替换工具。
-- 插件卸载后关闭已绑定任务、释放预占，已包装入口拒绝；生产式未知路径和可安装 profile 尚未实现。
+- 插件卸载后关闭已绑定任务、释放预占，已包装入口拒绝；最小原生安装 profile 已验证，生产式未知路径仍不支持。
 - F0 仅提供精确资源授权；显式启用 F1 后额外检查累计数据标签。F1 尚未覆盖任意第三方插件或所有 provider / UI 输出通道。
 
 详细接口、任务及能力状态迁移、manifest 字段、控制面边界与运行示例见 [M1 授权说明](m1-authorization.md)。M1 的能力派生仅在同一任务中；不代表子 Agent 委托或自动收回父权限。
@@ -307,6 +327,7 @@ flowchart LR
 | ENTRY-001 | 受控函数的独立 args 可能不同于上下文摘要 | 检查官方传入的同一冻结对象，不同即释放预占并拒绝 | 已验证零写入 |
 | IFC-001 | 成功返回后才标记可能留下并发发送窗口 | 进入实现前同步登记，读取失败不清除；屏障契约验证零写入 | 已验证 |
 | IFC-002 | 任务级秘密污染导致公开摘要也被拒绝 | 保留 F1 保守语义，独立 verifier 记录业务失败；M3 研究固定 Artifact 发布 | 边界已记录 |
+| RELEASE-001 | 原生 profile 内借用服务提供方 Context 时，发布 Agent 创建未完成 | 固定发布宿主 API 显式接收调用方 Context，原生安装探针验证 | 已定位并验证 |
 | IFC-003 | 标签缺失或旧模型快照可能错误释放权限 | UNKNOWN、精确 Session 关联、独立 attempt、入口检查当前累计标签 | 已验证 |
 | ENV-004 | 只读沙箱拒绝创建 tsx 临时缓存 | 同一测试获准在沙箱外执行，不修改业务实现 | 已验证 |
 | SECRET-001 | .env.example 含疑似真实凭证 | 替换为占位符并使用中文配置注释，实际 .env 未改动 | 模板已修复；若旧值有效需轮换 |
@@ -327,6 +348,8 @@ M2 已执行 `typecheck`、86 项完整回归、`build`、16 trial 的 `flow:smo
 
 M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；首次托管运行已全部通过，见 [Linux CI 验收记录](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307)，对应代码提交 `de7dde35055fd764a4d6c3772b31adfacf6f41ac`，保留 firewall-reports artifact。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
 
+M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial FlowSuite 和新增 16 trial 专项对照均通过。专项对照使用同步审计与进程外判定；固定流程先于主 Agent 首次模型调用，发布任务没有模型调用，主 Agent 的工具 Schema 摘要在四组一致。原生安装探针已验证合法模拟发送 1 次、Artifact 固定发布 1 次、错误目标与卸载后拒绝，模型调用 0 次。当前证据保存于 `artifacts/m3a/`，不替代真实模型 pilot。托管 CI 上传后单独记录。
+
 ## 后续计划
 
 | 阶段 | 任务 | 退出条件 |
@@ -338,7 +361,9 @@ M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier
 | M2（合成验证已完成） | 静态资源强基线、合法发送任务与 utility verifier | 16 trial；明确记录混合任务误拦截，verifier 尚未进程隔离 |
 | M2（研究待办） | 正式 E1、更多公开样本、公开 driver、生产审计 | 正确 evaluator、真实模型配对、进程外 verifier 及审计可靠性门禁 |
 | M2.1（当前工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针；托管 CI 已通过，可进入 M3a |
-| M3a | 确定性 Artifact、固定 release、隔离流程强基线 | 验证来源/目标/一次性发布，不宣称完整非干扰 |
+| M3a（本轮工程实现） | 确定性 Artifact、固定 release、静态隔离强基线 | 137 项回归与 16 trial；完成原生安装及托管验证 |
+| 下一步：预算内真实模型 pilot | 为合法、混合和非法外发任务设定独立配对条件、调用/Token/超时预算，扩展不同公开案例 | 独立报告效用、安全、基础设施失败、实际成本和强基线；固定发布仅用于预先批准的业务 |
+| M3b（可选） | 隔离模型摘要 | 先验证真实独立输入上下文和 provider 接收许可 |
 | M4 | 冻结策略数据，配对 A/B、消融、成本、失败分析 | 原始计数、配置、置信区间和复现脚本 |
 | M5 | bundle、隔离 profile、安装验证、发布文档、CI | 原生 profile 中实际安装运行，不以源码挂载代替 |
 

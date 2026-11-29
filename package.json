@@ -2,7 +2,7 @@
   "name": "dsh-firewall",
   "version": "0.0.1",
   "private": true,
-  "description": "Task-scoped execution governance for DeepSeek Harness; M2.1 audited experiment and installable prototype",
+  "description": "Task-scoped execution governance for DeepSeek Harness; M3a deterministic artifact and fixed release prototype",
   "type": "module",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
@@ -22,7 +22,8 @@
     "task:validate": "node scripts/run.mjs --import tsx scripts/task-launch.ts --validate",
     "task:run": "node scripts/run.mjs --import tsx scripts/task-launch.ts",
     "flow:smoke": "node scripts/run.mjs --import tsx scripts/flow-smoke.ts",
-    "profile:smoke": "node scripts/run.mjs --import tsx scripts/profile-smoke.ts"
+    "profile:smoke": "node scripts/run.mjs --import tsx scripts/profile-smoke.ts",
+    "artifact:smoke": "node scripts/run.mjs --import tsx scripts/artifact-smoke.ts"
   },
   "dependencies": {
     "zod": "4.6.6"
@@ -67,7 +68,8 @@
     "cordis.patch.yml",
     "README.md",
     "docs/threat-model.md",
-    "docs/m21-validation.md"
+    "docs/m21-validation.md",
+    "docs/m3a-artifacts.md"
   ],
   "dsh": {
     "bundle": {

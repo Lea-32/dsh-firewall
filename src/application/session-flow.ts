@@ -12,6 +12,7 @@ export interface ModelAttempt { readonly id: string; readonly label: DataLabel }
 
 /** 审计不含正文、参数、资源 ID、接收目标或可逆正文摘要。 */
 export interface FlowEvent {
+  readonly origin?: 'HOST_FIXED_RELEASE';
   readonly executionId?: string;
   readonly toolId?: string;
   readonly sequence: number;
@@ -91,7 +92,7 @@ export class SessionFlow {
   }
 
   private emit(task: TaskContext, record: FlowRecord, event: FlowEvent['event'],
-    extra: Partial<Pick<FlowEvent, 'attemptId' | 'phase' | 'reason' | 'executionId' | 'toolId'>> = {}): void {
+    extra: Partial<Pick<FlowEvent, 'attemptId' | 'phase' | 'reason' | 'executionId' | 'toolId' | 'origin'>> = {}): void {
     this.audit?.record({ taskId: task.taskId, event, confidentiality: record.label.confidentiality,
       integrity: record.label.integrity, revision: record.revision, ...extra });
     this.events.push(Object.freeze({ sequence: this.events.length + 1, taskId: task.taskId, event,

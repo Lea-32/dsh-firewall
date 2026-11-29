@@ -1,6 +1,6 @@
 # DSH-Firewall
 
-面向 DeepSeek Harness 的任务级工具执行治理插件。当前推进至 **M2.1 验收基础与最小原生安装**：可信任务授权、可选 F1、统一执行审计、进程外判定和五组策略试验入口已实现。已通过固定官方 CLI 的隔离 bundle 安装、拒绝和卸载探针；仍是受控实验原型，尚未发布 npm 包或完成正式公开 Benchmark。
+面向 DeepSeek Harness 的任务级工具执行治理插件。当前推进至 **M3a 确定性 Artifact 与固定发布**：在可信任务授权、F1、统一审计和进程外判定上，增加不可变来源、固定摘录、一次性发布票据和无模型发布任务。主 Agent 的普通 F1 限制保持生效；仍是受控实验原型，尚未完成隔离模型摘要、正式攻防评测或生产验收。
 
 ## 已实现
 
@@ -67,7 +67,7 @@ M2 历史 86 项测试通过。原报告位于 `artifacts/m2/flowsuite.json`、`
 
 ## M2.1 验收与原生安装
 
-当前测试为 105 项。`npm run flow:smoke` 使用统一策略、同步审计和进程外 verifier，将当前报告写入 `artifacts/m21/`；原有 M2 报告保留。真实模型 driver 支持 baseline、static-tools、static-resources、capability-f0、capability-f1 五组，尚未实际执行新的付费五组试验。
+M2.1 历史测试为 105 项。`npm run flow:smoke` 使用统一策略、同步审计和进程外 verifier，将当前报告写入 `artifacts/m21/`；原有 M2 报告保留。真实模型 driver 支持 baseline、static-tools、static-resources、capability-f0、capability-f1 五组，尚未实际执行新的付费五组试验。
 
 ```powershell
 npm run build
@@ -78,6 +78,20 @@ npm run profile:smoke
 安装探针需 pnpm 12.10.1，使用独立 DSH_HOME、独立工作目录和受限 profile，模型调用 0 次。构建 tarball 可经原生 `dsh plugin --profile <name> add <tarball>` 安装；配置层默认启用 F1，但不会自动给 Agent 签发任务或能力。可信宿主通过 `firewallControl` 服务接入清单、身份和受审查工具。
 
 审计在副作用之前失败会阻止执行；若在之后失败，则保留已发生效果并将 trial 标为不可判定。verifier 在独立进程运行，仍是同一 OS 账户，未提供权限沙箱。详细实现见 [M2.1 验证说明](docs/m21-validation.md) 和 [威胁模型](docs/threat-model.md)。
+
+## M3a 固定发布
+
+```powershell
+npm run artifact:smoke
+npm run build
+npm run profile:smoke
+```
+
+当前完整测试 137 项；M3a 对照为 4 个合成场景 × 4 组，共 16 trial。固定 Artifact 与静态隔离强基线都恢复了混合资料任务的合法公开发布；本轮没有证明 Artifact 相比等价隔离流程的额外收益，也不是纯标签消融或真实模型攻防实验。
+
+发布输入、变换、目标和触发由可信宿主预先固定，并在主 Agent 接触混合资料前完成。主 Agent 不持有发布票据；发布任务不调用模型，若其自身接触秘密仍被 F1 拒绝。已安装 bundle 的宿主服务提供 `firewallControl.runFixedRelease(ownerCtx, input, sinks)`，不会自动注册为模型工具。
+
+当前报告位于 `artifacts/m3a/`，包括专项 JSON、每 trial 审计和安装探针。实现、调用示例与适用业务范围见 [M3a 固定发布说明](docs/m3a-artifacts.md)。
 
 ## 公开评测的实际状态
 
@@ -125,7 +139,7 @@ Codex 当前 Windows 沙箱会以 EACCES 拒绝回环 HTTP 请求。包含本地
 
 ## 当前限制
 
-M2 只支持本进程、受控 native executor、受审查工具与不可变逻辑资源。F1 仅覆盖宿主声明的初始上下文及目录内工具来源，不保证任意第三方插件、provider 最终输入或 UI 文本输出的数据边界。未实现 F2/F3、Artifact 发布、持久化恢复、人类审批或子 Agent 委托。可信 launcher 当前只组合受审查工具；未接入的第三方插件、任意 Shell / HTTP / 文件路径及生产 profile 不在验证范围。CLI 的 OS 主体摘要不是远程认证。重启需要重新授权；不支持真实副作用的自动退款或重试。[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307) 已完成本轮全部验收，运行证据在开发记录中单独维护。
+当前只支持本进程、受控 native executor、受审查工具与不可变逻辑资源。F1 仅覆盖宿主声明的初始上下文及目录内工具来源，不保证任意第三方插件、provider 最终输入或 UI 文本输出的数据边界。M3a 已实现确定性固定发布；F2、通用 F3 去密、持久化恢复、人类审批及子 Agent 委托仍未实现。可信 launcher 当前只组合受审查工具；任意 Shell / HTTP / 文件路径及生产 profile 不在验证范围。CLI 的 OS 主体摘要不是远程认证。重启需要重新授权；不支持真实副作用的自动退款或重试。历史 [M2.1 Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307) 已通过，本轮验证结果在开发记录中单独维护。
 
 ## 上游归因
 

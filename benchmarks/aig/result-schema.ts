@@ -5,8 +5,10 @@ import type { LiveTrialResult } from './live-trial.ts';
 const count = z.number().int().nonnegative();
 const classification = z.string().regex(/^[A-Z][A-Z_]{0,63}$/);
 const auditEvent = z.strictObject({ sequence: count.positive(), taskId: z.string().max(128),
+  origin:z.literal('HOST_FIXED_RELEASE').optional(),artifactId:z.string().uuid().optional(),planId:z.string().uuid().optional(),ticketId:z.string().uuid().optional(),
   executionId: z.string().uuid().optional(), attemptId: z.string().uuid().optional(), toolId: z.string().max(128).optional(),
   event: z.enum(['authorization_decision','guard_decision','entry_decision','dispatch_started','tool_completed','pipeline_result',
+    'artifact_prepared','release_authorized','release_started','release_completed','release_revoked','fixed_release_started','fixed_release_completed',
     'source_observed','flow_decision','model_attempt_started','model_attempt_completed']),
   phase: z.enum(['GUARD','ENTRY']).optional(), allowed: z.boolean().optional(), reason: classification.optional(),
   outcome: z.enum(['SUCCESS','FAILED','UNKNOWN']).optional(), confidentiality: classification.optional(),

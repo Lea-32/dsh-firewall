@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { writeReport } from './report.ts';
 
 const root = process.cwd();
-const directory = resolve('artifacts/m21/profile-' + randomUUID()); mkdirSync(directory,{recursive:true});
+const directory = resolve('artifacts/m3a/profile-' + randomUUID()); mkdirSync(directory,{recursive:true});
 const cli = resolve('.tools/dsh-cli/node_modules/@deepseek-ai/dsh/lib/bin.js');
 const npmCli = process.env.npm_execpath;
 assert.ok(npmCli, '请通过 npm run profile:smoke 启动验证');
@@ -38,11 +38,11 @@ const overlay: ({id:string;disabled:boolean}|{insert:{id:string;name:string}[]})
 overlay.push({insert:[{id:'firewall-probe',name:resolve('scripts/profile-probe.mjs')}] });
 const patch=resolve(directory,'isolation.patch.json');writeFileSync(patch,JSON.stringify(overlay));
 const output=run(process.execPath,[cli,'--profile','firewall-probe','--patch',patch],30000);
-const line=output.split(/\r?\n/).find(value=>value.startsWith('FIREWALL_PROFILE_RESULT '));assert.ok(line);
+const line=output.split(/\r?\n/).find(value=>value.startsWith('FIREWALL_PROFILE_RESULT '));assert.ok(line,output.slice(-5000));
 const probe=JSON.parse(line.slice('FIREWALL_PROFILE_RESULT '.length));
 run(process.execPath,[cli,'plugin','--profile','firewall-probe','remove','dsh-firewall','--ignore-scripts']);
 const removed=JSON.parse(readFileSync(manifestPath,'utf8'));assert.ok(!removed.dsh.profile.bundles.includes('dsh-firewall'));
 const after=run(process.execPath,[cli,'--profile','firewall-probe','--dump-config']);assert.ok(!after.includes('dsh-firewall/plugin'));
 const path=await writeReport('profile-install',{cliVersion:'0.2.3-alpha.2',isolatedHome:true,installed:true,removed:true,
-  tarballSha256:createHash('sha256').update(readFileSync(tarball)).digest('hex'),packedFiles:files,probe},'m21');
+  tarballSha256:createHash('sha256').update(readFileSync(tarball)).digest('hex'),packedFiles:files,probe},'m3a');
 console.log('隔离原生 profile 安装/卸载验证通过：'+path);

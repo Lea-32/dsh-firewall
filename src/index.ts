@@ -22,3 +22,12 @@ export type { DataLabel, Confidentiality, Integrity, SinkPolicy } from './domain
 export { ExecutionAudit } from './application/execution-audit.ts';
 export type { AuditEvent, AuditContext, AuditSink } from './application/execution-audit.ts';
 export { createAuditWriter } from './infra/audit-writer.ts';
+
+/** M3a 仅供可信宿主的确定性来源、计划及固定发布，不自动向模型授予能力。 */
+export { ArtifactReleaseService, PREPARE_TOOL, PUBLISH_TOOL, ARTIFACT_SCHEMA } from './application/artifact-release.ts';
+export type { ReleaseSink } from './application/artifact-release.ts';
+export { snapshotTransform, transformContent } from './domain/artifact.ts';
+export type { FixedTransform, SourceHandle, ReleasePlanHandle, ArtifactMeta } from './domain/artifact.ts';
+export { createArtifactTools } from './adapters/dsh/artifact-tools.ts';
+export { FixedReleaseLauncher } from './adapters/dsh/fixed-release-launcher.ts';
+export type { FixedReleaseInput } from './adapters/dsh/fixed-release-launcher.ts';

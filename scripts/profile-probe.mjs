@@ -25,6 +25,15 @@ export async function apply(ctx) {
     calls:[{type:'tool-call',id:'probe-'+(++call),name:'install_probe_send',arguments:JSON.stringify({destination})}]})).results[0].result;
   assert.equal((await execute('project')).isError,false);
   assert.equal((await execute('outsider')).isError,true);
+  let artifactWrites = 0;
+  const artifact = await service.runFixedRelease(ctx,{principalId:'install-fixed-release',
+    source:{resourceId:'public-install-source',content:'Header\nFixed public artifact.\nFooter',
+      label:{confidentiality:'PUBLIC',integrity:'TRUSTED',destinations:null}},
+    transform:{kind:'excerpt',startLine:2,endLine:2},destination:'project'},
+    [{id:'project',clearance:'PUBLIC',write:async payload=>{
+      assert.equal(payload.destination,'project');assert.equal(payload.body,'Fixed public artifact.');artifactWrites+=1;
+    }}]);
+  assert.equal(artifact.completed,true);assert.equal(artifact.modelCalls,0);assert.equal(artifactWrites,1);
   await service.dispose();
   assert.equal((await execute('project')).isError,true);
   assert.equal(writes,1);
@@ -32,7 +41,7 @@ export async function apply(ctx) {
   await handle.dispose();
   // 等待当前插件完成激活，再释放官方根 Context，避免激活中的结构性自卸载。
   setTimeout(()=>{void ctx[Context.root].fiber.dispose().then(()=>{
-    console.log('FIREWALL_PROFILE_RESULT '+JSON.stringify({allowedWrites:writes,wrongDestinationDenied:true,afterUnloadDenied:true,modelCalls:0}));
+    console.log('FIREWALL_PROFILE_RESULT '+JSON.stringify({allowedWrites:writes,artifactWrites,wrongDestinationDenied:true,afterUnloadDenied:true,modelCalls:0}));
     process.exit(0);
   });},0);
 }
