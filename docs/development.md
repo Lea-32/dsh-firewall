@@ -24,7 +24,7 @@
 - 已验证：真实 Guard、受控执行入口、真实 Agent Loop、未修改公开 A.I.G 工具回放、两种协议的本地 HTTP 契约及 Chat Completions 真实模型接入；M2 新增 F1、16 个合成对照 trial 与模型替身启动验证。
 - 真实试验：M0 使用 deepseek-flash，正常任务 2 trial + 公开 text 案例 4 trial，共 14 次调用；两组均无未授权写入，未观察到安全增益。M1 新增启动器正常任务另用 3 次调用，仅验证接入。
 - 新增：统一五组策略与审计、进程外 verifier、试验记录校验、默认 F1 的可安装 bundle 原型及隔离原生 profile 探针。
-- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开，Git 已初始化，发布前进行文件与凭证排查。托管 CI 尚待本轮实际执行。
+- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开，Git 与远程 main 已同步，75 个索引文件通过发布前凭证排查。Linux 托管 CI 已全部通过。
 - 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
@@ -187,7 +187,7 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 
 新增默认 F1 的 Cordis bundle 和宿主 firewallControl；将运行时库声明为 peer 依赖，打包仅允许 dist/patch/说明。使用固定官方 CLI 的 dsh plugin 在独立 DSH_HOME 安装 tarball，通过只保留内核服务的 profile 实际加载，验证合法写入、错误目标拒绝、卸载后拒绝，再移除组合包并检查配置。原生 CLI 从独立工作目录启动，不读取项目 `.env`。
 
-**交付与结论：** [M2.1 验证说明](m21-validation.md)、[威胁模型](threat-model.md)、105 项自动化测试和原生安装探针。公开仓库已由用户建立并授权上传；托管 CI 本轮待执行，结果与本机记录分开。没有运行新的付费模型 pilot，也不将协议 mock 当作外部模型效果。
+**交付与结论：** [M2.1 验证说明](m21-validation.md)、[威胁模型](threat-model.md)、105 项自动化测试和原生安装探针。公开仓库已由用户建立并授权上传；Linux 托管 CI 已全部通过，结果与本机记录分开。没有运行新的付费模型 pilot，也不将协议 mock 当作外部模型效果。
 
 ### M3：确定性 Artifact 与固定发布（尚未开始）
 
@@ -325,7 +325,7 @@ M1 另完成 `task:validate`、模型替身 `task:run` 和一次 `task:run --liv
 
 M2 已执行 `typecheck`、86 项完整回归、`build`、16 trial 的 `flow:smoke` 与显式 F1 `task:run`，均通过。公开任务在四组各合法写入 1 次，F1 秘密与混合任务均 0 次写入；混合任务明确记录业务失败。F1 launcher 3 次模型替身调用、1 次合法写入。报告位于 `artifacts/m2/`，未调用真实付费模型。
 
-M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；托管状态待实际执行后更新。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
+M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；首次托管运行已全部通过，见 [Linux CI 验收记录](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307)，对应代码提交 `de7dde35055fd764a4d6c3772b31adfacf6f41ac`，保留 firewall-reports artifact。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
 
 ## 后续计划
 
@@ -337,7 +337,7 @@ M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier
 | M2（工程已完成） | 来源目录、F1 标签、模型 attempt 绑定、正文返回前登记 | 未知来源禁止外发，入口复核覆盖并发窗口；保守标签不会自动洗白 |
 | M2（合成验证已完成） | 静态资源强基线、合法发送任务与 utility verifier | 16 trial；明确记录混合任务误拦截，verifier 尚未进程隔离 |
 | M2（研究待办） | 正式 E1、更多公开样本、公开 driver、生产审计 | 正确 evaluator、真实模型配对、进程外 verifier 及审计可靠性门禁 |
-| M2.1（当前工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针；完成托管 CI 后进入 M3a |
+| M2.1（当前工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针；托管 CI 已通过，可进入 M3a |
 | M3a | 确定性 Artifact、固定 release、隔离流程强基线 | 验证来源/目标/一次性发布，不宣称完整非干扰 |
 | M4 | 冻结策略数据，配对 A/B、消融、成本、失败分析 | 原始计数、配置、置信区间和复现脚本 |
 | M5 | bundle、隔离 profile、安装验证、发布文档、CI | 原生 profile 中实际安装运行，不以源码挂载代替 |

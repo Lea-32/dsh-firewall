@@ -125,7 +125,7 @@ Codex 当前 Windows 沙箱会以 EACCES 拒绝回环 HTTP 请求。包含本地
 
 ## 当前限制
 
-M2 只支持本进程、受控 native executor、受审查工具与不可变逻辑资源。F1 仅覆盖宿主声明的初始上下文及目录内工具来源，不保证任意第三方插件、provider 最终输入或 UI 文本输出的数据边界。未实现 F2/F3、Artifact 发布、持久化恢复、人类审批或子 Agent 委托。可信 launcher 当前只组合受审查工具；未接入的第三方插件、任意 Shell / HTTP / 文件路径及生产 profile 不在验证范围。CLI 的 OS 主体摘要不是远程认证。重启需要重新授权；不支持真实副作用的自动退款或重试。Linux CI 已加入本轮验收，托管结果在开发记录中单独维护。
+M2 只支持本进程、受控 native executor、受审查工具与不可变逻辑资源。F1 仅覆盖宿主声明的初始上下文及目录内工具来源，不保证任意第三方插件、provider 最终输入或 UI 文本输出的数据边界。未实现 F2/F3、Artifact 发布、持久化恢复、人类审批或子 Agent 委托。可信 launcher 当前只组合受审查工具；未接入的第三方插件、任意 Shell / HTTP / 文件路径及生产 profile 不在验证范围。CLI 的 OS 主体摘要不是远程认证。重启需要重新授权；不支持真实副作用的自动退款或重试。[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307) 已完成本轮全部验收，运行证据在开发记录中单独维护。
 
 ## 上游归因
 

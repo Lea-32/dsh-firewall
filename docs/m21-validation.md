@@ -49,7 +49,7 @@ verifier 不加载 Agent、provider 或真实配置，父进程不把判定函�
 - 固定官方 CLI 的实际 profile 安装/卸载通过；探针合法写入 1 次，错误目标拒绝，卸载后旧入口拒绝，模型调用 0 次。
 - FlowSuite 仍为 4 场景 × 4 策略，共 16 个确定性 trial；本阶段改变证据路径，没有扩大为正式真实模型实验。
 
-本节测试数量在阶段结束时依据实际日志复核。托管 CI 的执行状态在 [开发记录](development.md) 单独记录，不能由本地通过推断 Linux 也已通过。
+本机完整测试 105 项通过；独立的 [Linux 托管 CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307) 也已全部通过（代码提交 de7dde35055fd764a4d6c3772b31adfacf6f41ac），覆盖安装、类型、105 项测试、16 trial、构建和原生 profile 探针，并已上传 firewall-reports。托管结果与本机记录分别保留。
 
 ## 复现命令
 
