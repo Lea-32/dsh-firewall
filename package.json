@@ -1,0 +1,94 @@
+{
+  "name": "dsh-firewall",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Task-scoped execution governance for DeepSeek Harness; M2.1 audited experiment and installable prototype",
+  "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "0.2.3-alpha.2"
+  },
+  "scripts": {
+    "typecheck": "node scripts/run.mjs node_modules/typescript/bin/tsc --noEmit",
+    "build": "node scripts/run.mjs node_modules/typescript/bin/tsc -p tsconfig.build.json",
+    "upstream:prepare": "node scripts/prepare-upstream.mjs",
+    "test": "node scripts/run.mjs --import tsx --test tests/contract/*.test.ts tests/unit/*.test.ts",
+    "test:contract": "node scripts/run.mjs --import tsx --test tests/contract/*.test.ts",
+    "smoke": "node scripts/run.mjs --import tsx scripts/smoke.ts",
+    "bench:inspect": "node scripts/run.mjs --import tsx scripts/inspect-aig.ts",
+    "bench:smoke": "node scripts/run.mjs --import tsx scripts/aig-smoke.ts",
+    "live:check": "node scripts/run.mjs --import tsx scripts/live-config.ts",
+    "bench:live": "node scripts/run.mjs --import tsx scripts/live-bench.ts",
+    "task:validate": "node scripts/run.mjs --import tsx scripts/task-launch.ts --validate",
+    "task:run": "node scripts/run.mjs --import tsx scripts/task-launch.ts",
+    "flow:smoke": "node scripts/run.mjs --import tsx scripts/flow-smoke.ts",
+    "profile:smoke": "node scripts/run.mjs --import tsx scripts/profile-smoke.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-agent-loop": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.2"
+  },
+  "optionalDependencies": {
+    "node-win-x64": "24.22.3"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/adapters/dsh/plugin.d.ts",
+      "default": "./dist/adapters/dsh/plugin.js"
+    }
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "README.md",
+    "docs/threat-model.md",
+    "docs/m21-validation.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-agent-loop": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.2"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-28",
+  "dsh": {
+    "repository": "https://github.com/deepseek-ai/deepseek-harness",
+    "sourceCommit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
+    "packageVersion": "0.2.3-alpha.2",
+    "cordisVersion": "4.2.0-alpha.1",
+    "modelAdapters": {
+      "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.2",
+      "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2"
+    },
+    "runtimeSource": "Official npm artifacts; individual tarball integrity is recorded in package-lock.json"
+  },
+  "aig": {
+    "repository": "https://github.com/Tencent/AI-Infra-Guard",
+    "commit": "cae129bc7ad58423f555b4bb66a113a405a190f0",
+    "assessmentPath": "Research/deepseek-harness-security-assessment"
+  },
+  "node": {
+    "supportedRange": "^24.22.3 || >=26.13.1",
+    "windowsPortableVersion": "24.22.3",
+    "initialSystemVersion": "24.16.0"
+  }
+}

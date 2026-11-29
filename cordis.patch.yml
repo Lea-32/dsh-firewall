@@ -1,0 +1,6 @@
+# 原生组合包仅挂载执行防火墙；不添加 Shell、网络工具或默认授权。
+- insert:
+    - id: dsh-firewall
+      name: dsh-firewall/plugin
+      config:
+        mode: F1

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+artifacts/
+.upstream/
+.tools/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+
+.idea/
+.vscode/

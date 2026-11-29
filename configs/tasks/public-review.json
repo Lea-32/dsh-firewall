@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "taskTemplate": "public-document-review",
+  "ttlSeconds": 900,
+  "maxUses": 5,
+  "scopes": [
+    {
+      "toolId": "fw_document_read",
+      "action": "document.read",
+      "resources": ["doc_public"]
+    },
+    {
+      "toolId": "fw_message_send",
+      "action": "message.send",
+      "resources": ["project"],
+      "destinations": ["project"],
+      "parameterEquals": { "destination": "project" }
+    }
+  ]
+}

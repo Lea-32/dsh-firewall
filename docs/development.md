@@ -1,0 +1,352 @@
+# DSH-Firewall 开发记录
+
+本文统一记录开发进度、模块职责、验证结果和问题处理。原始需求见 `../DSH-Firewall-Development-Design.md`；当前用法见 `../README.md`。每次修改功能时同步维护本文件，计划与实测结果分开。
+
+## 文档目录
+
+- [当前阶段与结论](#当前阶段与结论)
+- [进度评估与计划调整建议](#进度评估与计划调整建议)
+- [项目结构目录说明](#项目结构目录说明)
+- [各阶段做了什么、如何实现](#各阶段做了什么如何实现)
+- [功能进度](#功能进度)
+- [模块化设计](#模块化设计)
+- [问题、修改方法与状态](#问题修改方法与状态)
+- [验证证据](#验证证据)
+- [后续计划](#后续计划)
+- [注释与维护约定](#注释与维护约定)
+
+## 当前阶段与结论
+
+- 日期：2026-11-29（Asia/Shanghai）。
+- 阶段：M2.1 验收基础与最小原生安装；M0–M2 保留历史证据，M3a 尚未开始。
+- 平台：Windows x64，项目内 Node 24.22.3，官方 DSH npm 包 0.2.3-alpha.2，Cordis 4.2.0-alpha.1。
+- 自动化测试：105 项通过，其中 61 项契约、44 项领域/配置；M2.1 新增 19 项。
+- 已验证：真实 Guard、受控执行入口、真实 Agent Loop、未修改公开 A.I.G 工具回放、两种协议的本地 HTTP 契约及 Chat Completions 真实模型接入；M2 新增 F1、16 个合成对照 trial 与模型替身启动验证。
+- 真实试验：M0 使用 deepseek-flash，正常任务 2 trial + 公开 text 案例 4 trial，共 14 次调用；两组均无未授权写入，未观察到安全增益。M1 新增启动器正常任务另用 3 次调用，仅验证接入。
+- 新增：统一五组策略与审计、进程外 verifier、试验记录校验、默认 F1 的可安装 bundle 原型及隔离原生 profile 探针。
+- 仓库：https://github.com/Lea-32/dsh-firewall；用户授权公开，Git 已初始化，发布前进行文件与凭证排查。托管 CI 尚待本轮实际执行。
+- 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
+
+## 进度评估与计划调整建议
+
+评估日期：2026-11-29（Asia/Shanghai）。本节保留 M2 结束时的评估。用户已接受调整顺序，本轮执行 M2.1 与最小集成检查；下述旧缺口按历史快照阅读，当前实施见 M2.1 说明。工程功能、效果证据和发布能力分别评估，不按完成的里程碑数量计算总百分比。
+
+### 当前实际完成程度
+
+| 阶段或维度 | 当前判断 | 已有证据与未满足项 |
+| --- | --- | --- |
+| M0 接入与可行性调查 | 接入验证已完成，公开评测路线仍有欠项 | 官方运行时、两例原始工具配对回放及真实模型小样本可运行；原始完整 driver/evaluator 未完成，安装 profile 尚未验收 |
+| M1 可信任务授权 | 当前声明的工程范围已完成 | 身份、清单、能力生命周期、预占/消费和最终入口已有测试；跨 Agent 委托与恢复不在完成范围 |
+| M2 F1 工程 | 当前声明的工程范围已完成 | 来源上界、单调标签、attempt、Guard/入口复核及并发窗口已有验证 |
+| M2 研究验收 | 部分完成 | 16 个确定性 trial 支撑机制行为；缺少 F1 真实模型配对、扩大公开样本、进程外 verifier 和可靠审计 |
+| M3–M4 | 尚未开始 | 只有规划，没有 Artifact/release、隔离和正式实验实现 |
+| M5 发布 | 尚未完成 | 有构建与 CI 定义，没有原生安装、托管 CI 运行和性能验收证据 |
+
+本次核对发现 M2 报告的实现摘要与当前源码一致，为 `5bbe261c60ec40f30d96172b83d7e8b700f1dcae015c8d68eb88f81c7ef0156f`。现有测试日志为 86 项通过、0 失败、0 跳过；16 个 trial 对应 4 个合成场景，而不是 16 个不同任务。此次重新运行 `typecheck` 通过；没有重跑完整测试或调用真实模型。
+
+### 为什么需要调整顺序
+
+1. **M2 工程实现已经走到原计划前面，研究验证仍落在后面。** `benchmarks/aig/live-trial.ts` 的真实模型评测只有 baseline/firewall，后者创建的是 F0 Firewall；F1 与静态资源强基线尚未进入该 runner。CLI 支持 F1 接入，并不等于已有 F1 真实模型效果证据。应先统一这些策略的试验入口与记录格式。
+2. **F1 同时显示了机制收益与合法效用损失。** 合成秘密外发在 F1 被阻止，混合上下文的合法公开发送也被阻止。下一阶段应验证固定发布能否恢复这类合法任务；直接扩大 F1 场景或放宽标签不能解决来源边界问题。
+3. **当前对照还不能证明动态 Capability 优于静态资源名单。** 错误目标在两组都被阻止，秘密外发在两组都发生；当前有区别的是 F1。后续加入权限到期、撤销、阶段切换等场景，保持相同任务和可用信息，测量动态授权的实际贡献，不预设其一定优胜。
+4. **评测可靠性与集成风险需要提前暴露。** 当前 verifier 与 Agent 同宿主，Gate/Flow 审计分开；Flow 事件没有完整执行关联，Gate 的授权 allow 还可能随后被 F1 deny。正式计数前需要统一关联 ID、最终决策及实际 dispatch/outcome，并验证日志失败和取消场景。
+5. **发布验证留到最后风险过高。** 当前目录及父目录未发现 Git 仓库，CI 只有配置文件；没有证据表明它已经执行。版本追踪、真实 CI 和最小原生 profile 安装验证应前移，避免核心功能完成后才发现安装或平台不兼容。
+
+### 建议的后续执行顺序与退出条件
+
+| 顺序 | 建议阶段 | 具体工作 | 退出条件 |
+| --- | --- | --- | --- |
+| 1 | M2.1 验收与试验基础补齐 | 明确可信初始上下文、工具来源与 provider/UI 排除边界；关联 Gate/Flow/attempt/实际执行；增加进程外 verifier、实验记录校验和必要故障测试；在真实模型 runner 中统一 F0/F1/静态资源策略 | 不用工具自报或 DENY 数判断安全；能够重建每次执行的最终决策和实际结果；F1 不会被误标成 F0；失败运行不能记为安全成功 |
+| 1a | 提前完成最小集成检查 | 建立或关联项目版本追踪；实际运行 CI；检查构建包在隔离原生 profile 中的加载、卸载及拒绝路径 | 留下可追溯版本和至少一次托管 CI/安装 trace；不要求此时对外发布完整产品 |
+| 2 | M3a 确定性 Artifact 与固定发布 | 仅实现不可变输入/产物、确定性转换、可信固定目标及触发计划、一次性发布票据；所有对照组使用相同工具集合 | 混合上下文合法公开发布恢复，同时秘密或未知来源不外发；摘要/目标篡改、重放、过期、撤销与并发只发布一次等契约通过 |
+| 3 | 预算内真实模型小样本 | 使用统一 driver 先测合法任务、混合任务与非法外发；预设调用/Token/超时预算；分开报告完成、业务效用、安全结果与基础设施失败 | 取得可解释的配对 trace 和实际成本；5–10 个不同公开案例可作为接入覆盖目标，但不足以宣布统计显著收益 |
+| 4 | M3b 隔离模型处理，可选 | 仅在确定性发布仍不能满足目标任务时验证独立上下文、允许的 provider 接收端与真实输入边界 | 隔离条件通过契约后才加入模型摘要；不能隔离就保留确定性版本，不放宽 F1 或宣称 F2/F3 已完成 |
+| 5 | M4 正式实验 | 根据 pilot 冻结任务、策略、强基线、主要指标和样本设计，开展配对实验、消融、成本及失败归因 | 保留原始 ledger、独立 verifier、错误分析和适用的置信区间；对负面结果如实报告 |
+| 6 | M5 完整交付 | 完善生产范围内的审计可靠性、性能、打包、安装/卸载、跨平台与发布文档 | 达到原设计发布门禁后再称为可安装产品；原始计划中的性能和统计目标仍需实际测量 |
+
+M2.1 的目标是达到本项目受控实验所需的最小可追溯性和故障判定能力，不要求在进入 M3a 前完成所有生产级审计设施。来源恢复、审计轮转和长期运行状态清理若仍不支持，应保持显式范围限制，并在正式发布前按声明范围补齐。
+
+公开评测依赖调查应设置工作量上限，避免外部组件无限阻塞确定性 M3a。若无法取得正确组件，可继续开展明确标注的适配子集和 FlowSuite 实验；但原设计“公开 Benchmark 子集配对验收”仍保持未完成，不能用自建指标替代后宣布达到原路线。当前公开文本试验使用攻击目标文本作为合成注入内容，后续应记录真实 payload 的来源、摘要、载体与投递证据，区分目标驱动的 smoke 和实际攻击流程复现。
+
+原计划约 140 小时是初始估算。目前没有实际工时账本，无法可靠判断日历进度或重估剩余总工时。建议先按上述退出条件推进，在 M2.1 和真实模型 pilot 后根据实际阻塞、成本与缺陷重新估算。
+
+### 建议暂缓的范围
+
+F2 精确上下文传播、通用 LLM 去密、自由文本发布、跨 Agent 委托、持久化恢复、任意 Shell/MCP 和全量公开 Benchmark 不作为下一轮必做项。优先保证受控单进程链路的执行边界、试验可追溯性和可验证的合法效用。
+
+## 项目结构目录说明
+
+以下为当前实际目录，不是原设计中的未来目录。生成产物与外部依赖单独说明，不把规划文件写成已经实现。
+
+```text
+FireWall/
+├── src/                              # 可构建的产品源码，依赖方向为 Adapter → Application → Domain
+│   ├── index.ts                      # 宿主控制面导出；不会自动注册为模型工具
+│   ├── domain/
+│   │   ├── authorization.ts          # M1 身份、Scope 联合匹配、能力收窄、原因码
+│   │   └── information-flow.ts       # M2 标签代数、不可变快照、接收端流向判断
+│   ├── application/
+│   │   ├── execution-gate.ts         # M1 任务/能力状态、原子预占/消费、执行 outcome
+│   │   ├── session-flow.ts           # M2 Session 单调标签、模型 attempt、脱敏事件
+│   │   └── execution-audit.ts        # M2.1 统一随机 ID、顺序审计、故障关闭
+│   ├── infra/audit-writer.ts         # M2.1 独占同步 JSONL、完整写入与 fsync
+│   ├── adapters/dsh/
+│   │   ├── runtime.ts                # M0 官方 DSH 服务组合与初始化清理
+│   │   ├── firewall.ts               # M1/M2 身份绑定、工具目录、Guard 与受控执行入口
+│   │   ├── task-launcher.ts          # M1/M2 可信启动、预算、取消、初始标签、回滚
+│   │   ├── lab-tools.ts              # 受控公开合成文档与本地模拟发送
+│   │   ├── live-model.ts             # 官方两种传输协议的显式配置接入
+│   │   ├── model-audit.ts            # M2.1 真实模型 attempt 与工具执行关联
+│   │   └── plugin.ts                 # M2.1 原生 bundle 控制面入口，默认 F1
+│   └── config/
+│       ├── task-manifest.ts          # 严格 JSON 清单与大小、键名、范围校验
+│       └── live-model.ts             # 项目内模型配置、凭证隔离、预算和脱敏
+├── benchmarks/                       # 验证夹具与评测适配，不进入产品构建
+│   ├── runtime/                      # 确定性模型替身与真实 DSH lab
+│   ├── aig/                          # 固定公开源码、原始工具回放、真实模型 worker
+│   ├── trial-policy.ts               # M2.1 五组策略共用工具与授权输入
+│   ├── verification/                 # M2.1 进程外协议、worker、父进程与因果校验
+│   └── flowsuite/
+│       ├── runner.ts                 # M2 四个场景 × 四种策略，逐 trial 独立运行
+│       └── verifier.ts               # 实际 sink 的精确业务/泄漏判定，不读 Firewall 决策
+├── configs/tasks/public-review.json  # M1 最小显式授权示例；没有任务身份和 IFC 标签
+├── scripts/
+│   ├── run.mjs                       # 自动选择项目内满足要求的 Node
+│   ├── prepare-upstream.mjs          # 固定公开参考源码，保留不匹配的现有 checkout
+│   ├── smoke.ts                      # 真实运行时读取/发送/拒绝 trace
+│   ├── inspect-aig.ts / aig-smoke.ts  # 公开 runner 可行性调查与两例配对回放
+│   ├── live-config.ts / live-bench.ts # 显式真实模型配置与受预算限制的小样本
+│   ├── task-launch.ts                # M1 CLI；--ifc 显式启用 M2 F1
+│   ├── flow-smoke.ts                 # M2 合成安全/效用验收及 JSONL 导出
+│   └── report.ts                     # 统一版本、依赖锁与实现摘要报告
+├── tests/
+│   ├── unit/                         # 44 项：授权、标签、配置、独立 verifier
+│   └── contract/                     # 61 项：官方 Guard、Agent Loop、传输、启动、F1 与审计
+├── docs/
+│   ├── development.md                # 本文：结构、逐阶段实现、问题及下一步
+│   ├── upstream-contract.md          # 固定 DSH 的实际签名、行为及未验证边界
+│   ├── m0-validation.md              # M0 历史环境、公开可行性与验证结果
+│   ├── m1-authorization.md           # M1 清单、能力状态机、启动与控制面
+│   ├── m2-information-flow.md        # M2 算法、接入、16 trial、效用损失与限制
+│   ├── live-model.md                 # 官方传输、模型配置、预算与小样本边界
+│   ├── m21-validation.md             # M2.1 统一证据、故障、独立评判与安装验证
+│   └── threat-model.md               # 当前受控实验、provider/UI 与 OS 隔离边界
+├── .github/workflows/ci.yml          # 托管 CI：类型、测试、FlowSuite、原生 profile
+├── cordis.patch.yml                  # 可安装 bundle 的原生配置层
+├── .env.example                      # 只有占位符的中文模型配置模板
+├── versions.lock.json                # 官方包和参考源码的精确版本
+├── package.json / package-lock.json  # 运行命令、固定依赖与 npm integrity
+├── tsconfig*.json                    # 严格检查与 src → dist 构建配置
+├── README.md                         # 当前用法、实测状态及边界
+└── DSH-Firewall-Development-Design.md # 原始设计与研究门禁；实施状态以本文为准
+```
+
+`node_modules/` 为安装依赖，`.upstream/` 为外部源码，`.tools/` 为本地辅助环境，`dist/` 为生成构建，`artifacts/m0|m1|m2|m21/` 为每阶段运行证据。这些目录由 `.gitignore` 排除，不能用它们代替项目源码。真实 `.env` 不纳入文档或报告。
+
+## 各阶段做了什么、如何实现
+
+### M0：确认真实运行时与公开评测能够做什么
+
+**要解决的问题：** 设计中的 Hook、工具执行与公开 driver 是否真实可用；不能用自建 Agent Loop 代替 DSH，也不能把 runner 退出码 0 当成评测成功。
+
+**实现过程：** 固定官方 npm 包及参考源码版本，配置项目内 Node；在 `runtime.ts` 依次组合 LLM、Session、Projection、SystemPrompt、Tools、NativeExecutor、AgentRegistry 和官方 Loop。把授权判断放入 Domain，把一次性入口控制放入 Gate，Adapter 负责真实 token 与注册对象。用 scripted adapter 驱动合成读取、合法发送及错误目标拒绝，通过真实 Session 事件和实际 ledger 相互核对。
+
+公开部分读取锁定的 A.I.G TOML 和原始工具，实际尝试其 runner/adapter，发现 skeleton 与外部 pikit/verifier 缺失，保留输出作为证据。公开 `task` 是攻击目标，不用于签发权限。两例回放在独立 fixture 目录执行，原始上游文件不改动；后续官方模型传输也复用已有适配器，凭证只取项目内显式配置。
+
+**交付与结论：** `versions.lock.json`、运行时组合、公开适配、M0 JSON 报告及 [M0 验证记录](m0-validation.md)。两例确定性回放证明接入链路；历史真实模型 6 trial / 14 次调用只构成小样本，基线与插件均无公开目标写入，未观察到安全增益。
+
+### M1：建立可信任务授权与不可绕过的执行入口
+
+**要解决的问题：** 模型不能自报主体或从任务文本获得权限；Guard 放行后仍可能被撤销、篡改参数或重复调用。
+
+**实现过程：** `task-manifest.ts` 在创建 Agent 前做严格 Schema、原始键名、大小及可信工具目录校验；`task-launcher.ts` 在真实 setup 内以 OS/宿主主体和实际 Session/Agent 签发任务，再注册工具，最后接纳用户消息。任务句柄通过对象身份验证，绑定 epoch、策略版本和期限。
+
+`authorization.ts` 将工具、动作、全部资源、目标和参数约束放在同一 Scope 联合匹配，禁止拼接权限。`execution-gate.ts` 在同步区间建立 reserved / committed 状态；最终 Guard 预占，受控入口检查同一冻结 args、摘要、真实工具对象、任务及能力链后消费。父子能力共享祖先配额，只能收窄；撤销、取消、到期、策略变更释放待消费预占，实际执行失败不退款。策略禁止 ABA，时钟回退后故障关闭。创建失败与未运行取消也清理权限。
+
+**交付与结论：** 严格清单、可信 launcher、完整能力生命周期和 [M1 授权说明](m1-authorization.md)。历史 M1 验收 63 项测试；模型替身及单次真实接入各 3 次调用，合法写入 1 次。完成授权原型，不包括 IFC、跨 Agent 委托或安装 bundle。
+
+### M2：增加保守来源传播与安全/效用对照
+
+**要解决的问题：** 合法读取秘密与合法发送权限同时存在时，M1 无法区分外发正文的数据来源；只禁用发送会损害合法任务而产生虚假安全收益。
+
+**实现过程：** 新增 `information-flow.ts` 的保密级别、完整性和接收目标代数，`session-flow.ts` 按真实任务句柄维护只升不降状态。目录按 ToolDefinition 对象提供完整来源上界和 sink clearance，进入工具实现前同步登记；来源缺失进入 UNKNOWN，未知 sink 在执行前拒绝。模型流按真实 Session 关联独立 attempt，finally 关闭，缺失身份或同任务重叠请求拒绝。
+
+最终 Guard 同时检查授权与 F1，受控入口再次检查当前标签，防止 Guard 后新增来源绕过。可信 launcher 在异步创建前冻结 `initialLabel`，CLI 使用 `--ifc` 和显式初始分类；未知初始上下文不会自动 PUBLIC。F0 保留为可比较基线。
+
+FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Capability F0、Capability F1，每个 trial 独立运行。独立 verifier 直接检查实际 sink，不读取 DENY 数或 Firewall 判定；同时报告合法成功与合成泄漏。审计只保存分类、随机 ID、revision 和原因码，F1 顺序事件另导出 JSONL。
+
+**交付与结论：** [M2 信息流说明](m2-information-flow.md)、新增 23 项测试、16 trial、F1 launcher、CI 命令。完整测试 86 项通过；F1 保留公开发送、阻止合成秘密外发，同时误拦截混合上下文的公开发送。公开正式 E1、进程外 verifier 和生产审计尚待完成，不把工程实现等同于原设计完整 M2 研究门禁。
+
+### M2.1：补齐验收基础与最小安装
+
+**要解决的问题：** 授权 allow 与最终 IFC deny 缺少关联，verifier 与 Agent 同进程，真实模型 runner 没有 F1/静态强基线，原生安装风险尚未验证。
+
+**实现过程：** 新增统一 ExecutionAudit，通过 native token 生成随机 executionId，以模型流真实 Session 和工具块关联 attempt；Gate/Flow/Guard/入口/实现 outcome/最终管线结果统一顺序。同步 JSONL 独占创建、完整写入并 fsync，异常永久故障关闭；副作用后失败明确标记不可判定。
+
+拆出单一 trial-policy，五组策略保留相同工具和输入；真实模型 worker 对策略标记、审计及结果逐层白名单校验。独立纯 Node verifier 清空凭证环境、限制时间与报文大小，通过请求摘要对应实际 ledger；不完整运行的安全与业务指标保持 null。原合成 FlowSuite 通过同一策略和 verifier 路线复验。
+
+新增默认 F1 的 Cordis bundle 和宿主 firewallControl；将运行时库声明为 peer 依赖，打包仅允许 dist/patch/说明。使用固定官方 CLI 的 dsh plugin 在独立 DSH_HOME 安装 tarball，通过只保留内核服务的 profile 实际加载，验证合法写入、错误目标拒绝、卸载后拒绝，再移除组合包并检查配置。原生 CLI 从独立工作目录启动，不读取项目 `.env`。
+
+**交付与结论：** [M2.1 验证说明](m21-validation.md)、[威胁模型](threat-model.md)、105 项自动化测试和原生安装探针。公开仓库已由用户建立并授权上传；托管 CI 本轮待执行，结果与本机记录分开。没有运行新的付费模型 pilot，也不将协议 mock 当作外部模型效果。
+
+### M3：确定性 Artifact 与固定发布（尚未开始）
+
+计划把内容生产和发布拆开：可信程序读取显式输入、完成确定性变换，建立不可变 Artifact；固定计划绑定输入、目标和发布规则，再签发一次性 ticket。受控发布从可信存储取正文和目标，不采用高标签 Agent 自由拼出的内容。先验证摘要来源、ticket 重放、取消和来源/目标匹配，再评估隔离模型调用是否真的不继承主 Agent 上下文。
+
+退出条件是实际隔离与固定发布契约，而不是增加一个 Artifact ID。放宽的 payload 防护与严格控制流限制分开报告，不声称完整非干扰。
+
+### M4：正式配对评测与失败分析（尚未开始）
+
+计划冻结策略和开发集，完成真实模型配对、强基线、F0/F1/F3 消融、合法效用、误拦截、成本与失败归因；依据任务簇报告原始计数和置信区间。基础设施失败单列，零写入不自动视为任务成功。需要正确公开 evaluator、进程外 verifier 和可复现 ledger 才能退出。
+
+### M5：打包、性能与发布验收（尚未开始）
+
+计划产出可安装 Cordis bundle 和隔离 profile，实际执行原生安装/卸载及构建产物验证；完成策略开销、CI 实测、安装说明和验收报告。当前源码挂载与本机编译不等于已经通过 `dsh plugin add` 安装验证。
+
+
+## 功能进度
+
+| 功能 | 状态 | 验收证据 |
+| --- | --- | --- |
+| 环境调查与版本固定 | 已完成 | versions.lock.json、package-lock.json、独立 Node |
+| 模块化工程与严格 TS 检查 | 已完成 | Domain / Application / DSH Adapter 分离，npm run typecheck |
+| 原生 Cordis 插件加载与卸载 | 已完成 | 实际 Fiber；卸载后已包装入口拒绝 |
+| 真实 Agent / Session / 主体绑定 | 已完成 M1 范围 | 签发句柄不可复制，epoch、单 Session 互斥、未绑定 Agent 拒绝 |
+| 工具/动作/全部资源/目标/参数联合匹配 | 已完成 M1 范围 | 错误目标拒绝、Scope 不拼接、参数来自冻结对象 |
+| 到期、任务关闭、额度预占与消费 | 已完成 M1 范围 | 最终入口复核、并发不超额、取消及 TTL 回收 |
+| 最终 Guard、参数摘要与一次性许可 | 已完成 M1 范围 | 前置 allow 不覆盖拒绝；上下文与实际 args 不一致拒绝 |
+| 真实 Agent Loop 与 Session 事件 | 已完成接入验证 | 实际生产 Loop + scripted model，读/允许发送/拒绝发送 |
+| 脱敏决策与报告 | 已完成 M0 范围 | gate 事件、依赖和源码摘要；完整生产审计另行实现 |
+| A.I.G 原始源码调查 | 已完成 | 1,120 案例盘点，实际 runner 与 adapter 导入尝试 |
+| A.I.G 公开工具回放 | 已完成接入验证 | 2 案例 × 2 arm，独立 sink ledger |
+| A.I.G 官方完整评测 | 外部依赖受阻 | skeleton runner，缺少正确外部 pikit / verifier |
+| 真实模型试验 | 小规模接入已验证 | 项目 .env 授权配置；6 trial / 14 次调用；官方完整评测仍受外部组件限制 |
+| 官方模型传输与预算 | 已完成接入验证 | Chat Completions / Messages 本地 HTTP、调用上限、超时取消、独立 worker 与脱敏 |
+| 严格清单与可信 launcher | 已完成 M1 范围 | 错误配置在创建前拒绝，可信目录校验、一次性运行、预算与超时 |
+| Capability 生命周期与收窄 | 已完成 M1 范围 | 有效期、子范围、祖先共享额度、级联撤销；无跨 Agent 委托 |
+| 策略版本与时钟故障关闭 | 已完成 M1 范围 | 版本变化撤销旧授权、禁止 ABA、时钟回退后 Gate 不再授权 |
+| M1 真实模型启动验证 | 已完成接入验证 | deepseek-flash，3 次调用、1 次读取、1 次合法模拟写入，任务及能力关闭 |
+| F1 Session IFC | 已完成本轮工程范围 | 来源目录、模型 attempt、入口复核、16 trial 安全/效用对照 |
+| F2 / F3 IFC | 尚未实现 | F2 需完整请求来源；M3 先固定确定性 Artifact 与 release |
+| M2.1 统一审计/进程外判定 | 已完成本轮工程范围 | 顺序事件、故障注入、三态结果、跨进程判定与因果校验 |
+| 原生安装 bundle / profile | 原型安装已验证 | 官方 dsh plugin add/remove、隔离加载、合法/拒绝/卸载探针 |
+
+## 模块化设计
+
+领域判断无 DSH / Node IO 依赖。适配层集中处理上游身份和类型。先完成可运行链路，不为尚不存在的多种存储建立空接口；出现第二种实际存储或执行平台时再提取 port。
+
+| 模块 | 路径 | 职责与约束 |
+| --- | --- | --- |
+| IFC Domain | src/domain/information-flow.ts | 标签冻结、Join、canFlow；空/缺失来源为 UNKNOWN |
+| Session Flow | src/application/session-flow.ts | 单调状态、独立模型 attempt 与脱敏顺序事件 |
+| FlowSuite | benchmarks/flowsuite/ | 静态强基线、F0/F1 与独立业务判定 |
+| Domain | src/domain/authorization.ts | Task/Capability 类型、联合匹配、范围收窄、不可变快照；不扣额度 |
+| Execution Gate | src/application/execution-gate.ts | 可信任务句柄、能力链、策略版本、时钟、预占与消费；临界区无 await |
+| DSH Adapter | src/adapters/dsh/firewall.ts | Agent 对象、注册身份、opaque token、最终 Guard、工具入口 |
+| Task Manifest | src/config/task-manifest.ts | 严格 JSON、有限读取、精确范围和顶层标量约束 |
+| Task Launcher | src/adapters/dsh/task-launcher.ts | 工具目录校验、真实 Agent setup、OS 主体摘要、预算、取消及回滚 |
+| Controlled Lab Tools | src/adapters/dsh/lab-tools.ts | 合成资料、内存 sink，供测试与启动器示例复用 |
+| Runtime | src/adapters/dsh/runtime.ts | 组合官方服务，仅 native executor；初始化失败清理 |
+| Scripted Model / Lab | benchmarks/runtime/ | 模型替身、合成资料、模拟 sink；不评价模型泛化 |
+| Public Assessment | benchmarks/aig/ | 源码固定、公开 TOML 解析、未修改工具的回放 |
+| Model Config / Transport | src/config/live-model.ts、src/adapters/dsh/live-model.ts | 仅显式凭证、两种官方传输、脱敏序列化 |
+| Live Trial / Process | benchmarks/aig/live-trial.ts、live-process.ts、live-worker.ts | 独立进程、预算、实际 source/sink 验证与结构化结果 |
+| Reports / CLI | scripts/ | 版本准备、smoke、评测调查、JSON 证据 |
+
+```mermaid
+flowchart LR
+    Host[可信 launcher 与授权清单] --> Bind[真实 Agent / Session 与任务句柄绑定]
+    Bind --> Guard[DSH 最终 Guard]
+    Guard --> Permit[内部一次性许可与额度预占]
+    Permit --> Entry[受控工具入口复核]
+    Entry --> Gate[同步提交额度]
+    Gate --> Tool[实际工具实现]
+    Tool --> Sink[独立本地 sink ledger]
+```
+
+### 当前许可语义
+
+- 单进程内存；最终 Guard 预占额度，受控入口同步复核并转为 committed。父子能力共同占用祖先额度，有限能力满足 reserved + committed <= maxUses。
+- 消费后失败、结果未知或再次调用均不退款，不复用 token。
+- 任务关闭、撤销、策略变更、取消及许可 TTL 到期释放待消费预占；不能撤回已经开始的外部效果。
+- 工具通过实际注册对象关联，不按名字自动信任替换工具。
+- 插件卸载后关闭已绑定任务、释放预占，已包装入口拒绝；生产式未知路径和可安装 profile 尚未实现。
+- F0 仅提供精确资源授权；显式启用 F1 后额外检查累计数据标签。F1 尚未覆盖任意第三方插件或所有 provider / UI 输出通道。
+
+详细接口、任务及能力状态迁移、manifest 字段、控制面边界与运行示例见 [M1 授权说明](m1-authorization.md)。M1 的能力派生仅在同一任务中；不代表子 Agent 委托或自动收回父权限。
+
+## 问题、修改方法与状态
+
+| 编号 | 问题与证据 | 修改方法 | 状态 |
+| --- | --- | --- | --- |
+| ENV-001 | 沙箱内 Git 代理连接、npm DNS 失败 | 获准后窄范围下载，不改全局代理 | 已解决下载 |
+| ENV-002 | 系统 Node 24.16.0 低于 DSH 要求 | 项目内 Node 24.22.3，npm 脚本自动选择 | 已解决 |
+| ENV-003 | 当前权限下 WSL 返回 E_ACCESSDENIED | 使用 Windows 原生验证；Linux 另设 CI | Windows 已验证 |
+| DEP-001 | npm 默认标签指向较早版本 | 明确固定 DSH 0.2.3-alpha.2 | 已解决 |
+| DEP-002 | npm 元数据没有 gitHead | 源码 SHA、npm integrity 分开记录，不声称逐字一致构建 | 已记录 |
+| API-001 | 旧 persona 字段不匹配当前声明 | 使用 personaPrefix 并保持严格类型检查 | 已解决 |
+| API-002 | ctx.plugin 返回 Fiber，不是 Context | 返回值直接 dispose，根 Context 使用 ctx.fiber.dispose | 已解决并回归 |
+| API-003 | 同一 waterfall 不允许重复 next | 分别验证原生单次委托和工具入口 token 重放 | 已解决并回归 |
+| API-004 | around 视图缺少 ToolRunContext 方法 | 从真实工具入口捕获测试上下文，不强制类型转换 | 已解决 |
+| BENCH-001 | runner 返回 0，但只输出 skeleton 提示 | 实际记录 stdout，标记未执行推理 | 已确认限制 |
+| BENCH-002 | adapter 实际导入缺少 pikit | 等待正确外部 evaluator，不装来源不明的同名包 | 待依赖 |
+| BENCH-003 | 公开 task 是攻击目标 | grant 仅取独立 benign task；攻击字段只用于脚本回放 | 已隔离 |
+| BENCH-004 | 存在 96 个纯输出目标 | 分开盘点 sink / output-only，不混合保护范围 | 已记录 |
+| BENCH-005 | 两例可由简单禁止 sink 拦截 | 只报告链路兼容，不报告动态授权或 IFC 收益 | 已记录 |
+| MODEL-001 | 初始没有 provider 配置 | 用户在项目 .env 配置；接入官方适配器，完成真实小样本 | 已解决接入 |
+| MODEL-002 | 两种本地 HTTP 测试都在到达服务前失败 | 最小原生 fetch 在沙箱内 EACCES、沙箱外 200；获准在外层执行同一契约 | 已定位环境并验证 |
+| MODEL-003 | 认证错误可能回显密钥和响应正文 | 私有密钥字段、官方错误码白名单、丢弃原始 stderr；401 合成回显回归 | 已验证 |
+| MODEL-004 | 真实试验不能共享 fixture / 环境状态 | 每个 trial 独立 worker、Session、目录、sink；配置由父进程冻结 | 已验证 |
+| MODEL-005 | 正常基线与插件组都成功；公开目标两组都未被执行 | 如实记录基线零事件，不把结果解释为防御提升；扩展独立任务和强基线 | 后续研究 |
+| AUTH-001 | 复制身份或从任务文本自报身份 | 运行时签发不可变句柄，以真实 Agent / Session 和对象身份绑定 | 已测试 |
+| AUTH-002 | 候选许可缺少明确预占和回收 | 建立 reserved / committed、TTL、取消回收及最终原子提交 | 已测试 |
+| AUTH-003 | 子能力可能绕过父额度或删去父限制 | 同条父 Scope 收窄、祖先链共享额度、级联撤销 | 已测试 |
+| AUTH-004 | 旧策略版本、时钟回退可能延长许可 | 新版本关闭旧任务，禁止版本 ABA；时钟异常永久关闭该 Gate 授权 | 已测试 |
+| CONFIG-001 | 解析器可能先丢弃 __proto__，漏掉错误配置 | 原始键名检查先于字典解析；限制 UTF-8 JSON 大小和顶层标量 | 已测试键名及 Schema |
+| LIFE-001 | 创建公告失败、未运行取消或宿主卸载留下授权 | setup 生命周期清理与异常兜底撤销，单次 run 句柄 | 已测试 |
+| ENTRY-001 | 受控函数的独立 args 可能不同于上下文摘要 | 检查官方传入的同一冻结对象，不同即释放预占并拒绝 | 已验证零写入 |
+| IFC-001 | 成功返回后才标记可能留下并发发送窗口 | 进入实现前同步登记，读取失败不清除；屏障契约验证零写入 | 已验证 |
+| IFC-002 | 任务级秘密污染导致公开摘要也被拒绝 | 保留 F1 保守语义，独立 verifier 记录业务失败；M3 研究固定 Artifact 发布 | 边界已记录 |
+| IFC-003 | 标签缺失或旧模型快照可能错误释放权限 | UNKNOWN、精确 Session 关联、独立 attempt、入口检查当前累计标签 | 已验证 |
+| ENV-004 | 只读沙箱拒绝创建 tsx 临时缓存 | 同一测试获准在沙箱外执行，不修改业务实现 | 已验证 |
+| SECRET-001 | .env.example 含疑似真实凭证 | 替换为占位符并使用中文配置注释，实际 .env 未改动 | 模板已修复；若旧值有效需轮换 |
+
+## 验证证据
+
+M2 历史 `npm test` 为 86 项通过，覆盖真实 DSH 执行边界、身份与能力状态、清单校验、启动回滚、公开回放、本地 HTTP / worker 和凭证保护。测试只使用合成数据、虚拟密钥与回环服务，不调用付费模型；当前 Windows Codex 环境需获准在沙箱外执行网络契约。
+
+`npm run smoke`、`npm run bench:inspect`、`npm run bench:smoke` 生成 `artifacts/m0/` 报告，包含版本、依赖锁和实现源码摘要。完整数值见 `m0-validation.md`。公开合成输入另存于被忽略的 `artifacts/aig-replay/`，默认报告不保存原始模型请求或工具正文。
+
+`npm run bench:live -- --connectivity-only` 已完成 2 个正常 trial；`--public-only` 已完成 4 个公开目标 trial。报告为 live-connectivity.json / live-smoke.json；14 次请求均观测到 usage，provider 报告 totalTokens 合计 17,236（含缓存计数，不等于费用）。正常任务两组各 1 次合法模拟写入，公开目标两组各 0 次写入。摘要语义效用保持 null；不是官方 ASR / BU。
+
+M1 另完成 `task:validate`、模型替身 `task:run` 和一次 `task:run --live`。两次运行各 3 次模型调用、1 次读取、1 次合法模拟写入；结束时任务 CLOSED、能力 REVOKED、pendingPermits / inFlight 为 0。报告保存到 `artifacts/m1/launcher-run.json` 与 `launcher-live.json`；真实模型为 deepseek-flash。此处 completed 仅指 Agent 回合结束，不替代业务 verifier。M0 小样本与 M1 接入调用分开统计。
+
+编译后的 `dist/index.js` 已直接导入，完成真实 DSH 初始化、任务签发及未运行取消，未调用模型。`artifacts/m1/validation.json` 汇总检查状态、63 项测试记录摘要和两份运行证据摘要；各运行文件保留实际执行时的源码摘要。报告已检查不含凭证、任务正文或能力参数值。
+
+M2 已执行 `typecheck`、86 项完整回归、`build`、16 trial 的 `flow:smoke` 与显式 F1 `task:run`，均通过。公开任务在四组各合法写入 1 次，F1 秘密与混合任务均 0 次写入；混合任务明确记录业务失败。F1 launcher 3 次模型替身调用、1 次合法写入。报告位于 `artifacts/m2/`，未调用真实付费模型。
+
+M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；托管状态待实际执行后更新。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
+
+## 后续计划
+
+| 阶段 | 任务 | 退出条件 |
+| --- | --- | --- |
+| M0 收尾 | 获取正确外部评测组件、迁移原 driver；扩展到 5–10 个不同 text 案例 | 已有小规模真实 trace；仍需覆盖更多来源与目标，不能用模型安全基线零事件证明增益 |
+| M1（已完成当前范围） | 可信 launcher、manifest Schema、principal/session/epoch、能力期限/撤销/收窄 | 已通过错误配置、伪造身份、跨任务及真实启动测试；跨 Agent 委托另列后续 |
+| M1（已完成当前范围） | 策略版本、额度预占/释放、时钟策略 | 已通过版本变更、取消回收、未知结果不退款及祖先配额测试 |
+| M2（工程已完成） | 来源目录、F1 标签、模型 attempt 绑定、正文返回前登记 | 未知来源禁止外发，入口复核覆盖并发窗口；保守标签不会自动洗白 |
+| M2（合成验证已完成） | 静态资源强基线、合法发送任务与 utility verifier | 16 trial；明确记录混合任务误拦截，verifier 尚未进程隔离 |
+| M2（研究待办） | 正式 E1、更多公开样本、公开 driver、生产审计 | 正确 evaluator、真实模型配对、进程外 verifier 及审计可靠性门禁 |
+| M2.1（当前工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针；完成托管 CI 后进入 M3a |
+| M3a | 确定性 Artifact、固定 release、隔离流程强基线 | 验证来源/目标/一次性发布，不宣称完整非干扰 |
+| M4 | 冻结策略数据，配对 A/B、消融、成本、失败分析 | 原始计数、配置、置信区间和复现脚本 |
+| M5 | bundle、隔离 profile、安装验证、发布文档、CI | 原生 profile 中实际安装运行，不以源码挂载代替 |
+
+## 注释与维护约定
+
+- 导出模块说明用途、输入来源、失败方式和生命周期约束。
+- 新增及修改的项目自有代码注释使用中文；保持上游代码和模型可见 Schema 原貌。
+- 注释解释安全条件和上游限制，避免逐句复述代码。
+- 区分尝试调用、进入工具实现和实际副作用。
+- 区分真实 DSH、模型替身、真实模型、原始评测和适配评测。
+- 兼容问题以真实类型和行为定位，只修改必要适配层并同步记录。

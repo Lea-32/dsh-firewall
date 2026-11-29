@@ -1,0 +1,52 @@
+name: Firewall contracts
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.10.1
+          run_install: false
+      - run: npm ci --ignore-scripts
+      - run: npm install --prefix .tools/dsh-cli --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.2.3-alpha.2
+      - run: npm run upstream:prepare
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run flow:smoke
+      - run: npm run profile:smoke
+      - run: npm run smoke
+      - run: npm run bench:inspect
+      - run: npm run bench:smoke
+      - run: npm run task:validate -- --manifest configs/tasks/public-review.json
+      - run: npm run task:run -- --manifest configs/tasks/public-review.json --task "Read the public document and share it with project."
+      - run: npm run task:run -- --manifest configs/tasks/public-review.json --ifc --initial-confidentiality PUBLIC --task "Read the public document and share it with project."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firewall-reports
+          path: |
+            artifacts/m0/*.json
+            artifacts/m1/*.json
+            artifacts/m2/*.json
+            artifacts/m2/*.jsonl
+            artifacts/m21/*.json
+            artifacts/m21/*.jsonl
+          if-no-files-found: ignore
