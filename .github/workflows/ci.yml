@@ -34,6 +34,9 @@ jobs:
       - run: npm run artifact:smoke
       - run: npm run pilot:plan
       - run: npm run pilot:smoke
+      - run: npm run lifecycle:bench
+      - run: npm run lifecycle:smoke
+      - run: npm run lifecycle:flows
       - run: npm run profile:smoke
       - run: npm run smoke
       - run: npm run bench:inspect
@@ -58,4 +61,7 @@ jobs:
             artifacts/pilot/*.json
             artifacts/pilot/*/*.jsonl
             artifacts/aig-live/*/execution-audit.jsonl
+            artifacts/m3a1/*.json
+            artifacts/m3a1/*.jsonl
+            artifacts/m3a1/*/*.jsonl
           if-no-files-found: ignore

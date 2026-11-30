@@ -1,11 +1,12 @@
 /** 单进程任务签发、能力生命周期及原子执行许可；控制面方法不注册为模型工具。 */
 import { ExecutionAudit } from './execution-audit.ts';
+import { EventWindow } from './event-window.ts';
 import { randomUUID } from 'node:crypto';
 import { AuthorizationError, scopeMatches, scopeIsSubset, snapshotScopes } from '../domain/authorization.ts';
 import type { Capability, CapabilityGrant, CapabilityStatus, DenialCode, GovernedRequest,
   TaskContext, TaskStatus, ToolOutcome, TrustedTaskLaunch } from '../domain/authorization.ts';
 
-interface TaskRecord { readonly context: TaskContext; state: TaskStatus; readonly capabilities: string[] }
+interface TaskRecord { readonly context: TaskContext; state: TaskStatus; readonly capabilities: string[]; holds:number;settled:boolean;expired:boolean;readonly cleanup:Set<()=>void> }
 interface CapabilityRecord { readonly value: Capability; revoked: boolean; revision: number; reservedUses: number; committedUses: number }
 interface Permit {
   readonly id: string;
@@ -32,23 +33,33 @@ export class ExecutionGate {
   private readonly tasks = new Map<string, TaskRecord>();
   private readonly bindings = new WeakMap<TaskContext, TaskRecord>();
   private readonly capabilities = new Map<string, CapabilityRecord>();
-  private readonly epochs = new Map<string, number>();
+  private readonly activeSessions = new Map<string, TaskRecord>();
+  private epoch=0;
+  private liveTasks=0;
   private readonly permits = new Map<symbol, Permit>();
   private readonly dispatched = new Map<symbol, Permit>();
-  private readonly spentTokens = new Set<symbol>();
-  private readonly events: GateEvent[] = [];
+  private readonly spentTokens = new WeakSet<symbol>();
+  private readonly events: EventWindow<GateEvent>;
   private readonly policyHistory: Set<string>;
   private lastNow = -Infinity;
   private clockHealthy = true;
   private policyVersion: string;
   private readonly permitTtlMs: number;
   readonly audit: ExecutionAudit;
+  private readonly retainedTasks:number;
+  private readonly maxActiveTasks:number;
+  private readonly maxCapabilities:number;
+  private readonly maxPolicyVersions:number;
 
   constructor(private readonly now: () => number = Date.now,
-    options: { policyVersion?: string; permitTtlMs?: number; audit?: ExecutionAudit } = {}) {
+    options: { policyVersion?: string; permitTtlMs?: number; audit?: ExecutionAudit;retainedTasks?:number;eventLimit?:number;maxActiveTasks?:number;maxCapabilities?:number;maxPolicyVersions?:number } = {}) {
     this.audit = options.audit ?? new ExecutionAudit();
     this.policyVersion = options.policyVersion ?? 'policy-v1';
     this.permitTtlMs = options.permitTtlMs ?? 30_000;
+    this.retainedTasks=options.retainedTasks??64;this.maxActiveTasks=options.maxActiveTasks??256;
+    this.maxCapabilities=options.maxCapabilities??16384;this.maxPolicyVersions=options.maxPolicyVersions??256;
+    this.events=new EventWindow(options.eventLimit);
+    if(!Number.isSafeInteger(this.retainedTasks)||this.retainedTasks<0||[this.maxActiveTasks,this.maxCapabilities,this.maxPolicyVersions].some(n=>!Number.isSafeInteger(n)||n<1))throw new AuthorizationError('INVALID_GRANT');
     if (!this.policyVersion || !Number.isSafeInteger(this.permitTtlMs) || this.permitTtlMs < 1) {
       throw new AuthorizationError('INVALID_GRANT');
     }
@@ -57,21 +68,25 @@ export class ExecutionGate {
 
   /** 同一 Session 的旧任务必须先关闭；重新开启时 epoch 必定增加。 */
   openTask(input: TrustedTaskLaunch): TaskContext {
+    this.collect();
     const now = this.readClock();
     if (!input.principalId || !input.sessionId || !input.agentId
       || !Number.isSafeInteger(input.ttlMs) || input.ttlMs < 1
       || !Number.isSafeInteger(now + input.ttlMs)) throw new AuthorizationError('INVALID_GRANT');
-    if ([...this.tasks.values()].some(task => task.context.sessionId === input.sessionId && task.state === 'ACTIVE')) {
+    if (this.activeSessions.has(input.sessionId)) {
       throw new AuthorizationError('SESSION_BUSY');
     }
-    const epoch = (this.epochs.get(input.sessionId) ?? 0) + 1;
+    if(this.liveTasks>=this.maxActiveTasks||!Number.isSafeInteger(this.epoch+1))throw new AuthorizationError('RESOURCE_LIMIT');
+    // 全签发器单调序号避免永久保留 Session 字符串；同一 Session 仍严格增加，允许跳号。
+    const epoch = ++this.epoch;
     const context = Object.freeze({ taskId: randomUUID(), principalId: input.principalId,
       sessionId: input.sessionId, agentId: input.agentId, epoch, policyVersion: this.policyVersion,
       startedAt: now, expiresAt: now + input.ttlMs });
-    const record: TaskRecord = { context, state: 'ACTIVE', capabilities: [] };
-    this.epochs.set(input.sessionId, epoch);
+    const record: TaskRecord = { context, state: 'ACTIVE', capabilities: [],holds:0,settled:false,expired:false,cleanup:new Set() };
+    this.activeSessions.set(input.sessionId, record);
     this.tasks.set(context.taskId, record);
     this.bindings.set(context, record);
+    this.liveTasks++;
     return context;
   }
 
@@ -89,6 +104,7 @@ export class ExecutionGate {
     const now = this.readClock();
     const reason = this.checkTask(task, now);
     if (reason !== undefined) throw new AuthorizationError(reason);
+    if(this.capabilities.size>=this.maxCapabilities)throw new AuthorizationError('RESOURCE_LIMIT');
     const notBefore = grant.notBefore ?? now;
     if (!Number.isSafeInteger(notBefore) || notBefore < task.startedAt
       || !Number.isSafeInteger(grant.expiresAt) || grant.expiresAt <= Math.max(now, notBefore)
@@ -139,17 +155,41 @@ export class ExecutionGate {
     if (record === undefined) throw new AuthorizationError('TASK_NOT_BOUND');
     if (record.state !== 'ACTIVE') return;
     record.state = state;
+    if(this.activeSessions.get(task.sessionId)===record)this.activeSessions.delete(task.sessionId);
     for (const id of record.capabilities) {
       const capability = this.capabilities.get(id)!;
       capability.revoked = true;
       capability.revision += 1;
     }
     for (const [token, permit] of this.permits) if (permit.request.task === task) this.release(token);
+    this.settle(record);this.prune();
+  }
+
+  /** 关闭后且所有工具/模型流结束时执行一次清理；不在清理回调中授予任何权限。 */
+  onTaskSettled(task:TaskContext,cleanup:()=>void):()=>void{
+    const record=this.bindings.get(task);if(record===undefined)throw new AuthorizationError('TASK_NOT_BOUND');
+    if(record.settled){try{cleanup();}catch{this.audit.fail();}return ()=>{};}
+    record.cleanup.add(cleanup);return ()=>{record.cleanup.delete(cleanup);};
+  }
+  /** 模型流等非工具活动持有租约，取消任务不能提前删除它们仍需写入的状态。 */
+  holdTask(task:TaskContext):()=>void{
+    this.assertBinding(task,{sessionId:task.sessionId,agentId:task.agentId});
+    const record=this.bindings.get(task)!;record.holds++;let released=false;
+    return ()=>{if(released)return;released=true;record.holds--;this.settle(record);this.prune();};
+  }
+  /** 仅用于宿主回收判断；在途执行和模型租约都占用任务名额。 */
+  isTaskBusy(task:TaskContext):boolean{return (this.bindings.get(task)?.holds??0)>0;}
+  /** 宿主维护点：关闭已过期任务，回收静止任务；时钟异常仍失败关闭。 */
+  collect():void{
+    const now=this.readClock();this.sweep(now);
+    for(const record of this.tasks.values())if(record.state==='ACTIVE'&&now>=record.context.expiresAt){record.expired=true;this.closeTask(record.context,'CANCELLED');}
+    this.prune();
   }
 
   /** 策略变更采取暂停并重新授权的语义，旧版本不能被复用以避免 ABA 问题。 */
   rotatePolicy(version: string): void {
     if (!version || this.policyHistory.has(version)) throw new AuthorizationError('INVALID_GRANT');
+    if(this.policyHistory.size>=this.maxPolicyVersions)throw new AuthorizationError('RESOURCE_LIMIT');
     this.policyVersion = version;
     this.policyHistory.add(version);
     for (const record of this.tasks.values()) if (record.state === 'ACTIVE') this.closeTask(record.context, 'CANCELLED');
@@ -157,6 +197,7 @@ export class ExecutionGate {
 
   /** 最终 Guard 原子预占额度；重复预检查先释放旧预占，不重复扣款。 */
   prepare(token: symbol, request: GovernedRequest): DenialCode | undefined {
+    if(Symbol.keyFor(token)!==undefined)return 'INVALID_ARGUMENTS';
     this.release(token);
     let denial: DenialCode | undefined;
     try {
@@ -217,13 +258,14 @@ export class ExecutionGate {
         for (const link of permit.chain) this.capabilities.get(link.id)!.committedUses += 1;
         this.spentTokens.add(token);
         this.dispatched.set(token, permit);
+        this.bindings.get(request.task)!.holds++;
         this.events.push({ ...this.audit.reference(token, request.task.taskId, request.toolId), event: 'dispatch_started', taskId: request.task.taskId, toolId: request.toolId,
           allowed: true, permitId: permit.id, capabilityId: permit.chain[0]!.id });
         return undefined;
       }
     } catch (error) { reason = error instanceof AuthorizationError ? error.code : 'INTERNAL_FAILURE'; }
     this.release(token);
-    if (this.audit.snapshot().healthy) this.decision(token, request, 'ENTRY', reason ?? 'INTERNAL_FAILURE');
+    if (this.audit.isHealthy) this.decision(token, request, 'ENTRY', reason ?? 'INTERNAL_FAILURE');
     return reason ?? 'INTERNAL_FAILURE';
   }
 
@@ -232,10 +274,12 @@ export class ExecutionGate {
     const permit = this.dispatched.get(token);
     if (permit === undefined) return;
     this.dispatched.delete(token);
-    const context = this.audit.reference(token, permit.request.task.taskId, permit.request.toolId);
-    this.audit.record({ ...context, event: 'tool_completed', outcome });
-    this.events.push({ ...context, event: 'tool_completed', taskId: permit.request.task.taskId, toolId: permit.request.toolId,
-      allowed: true, permitId: permit.id, capabilityId: permit.chain[0]!.id, outcome });
+    try{
+      const context = this.audit.reference(token, permit.request.task.taskId, permit.request.toolId);
+      this.audit.record({ ...context, event: 'tool_completed', outcome });
+      this.events.push({ ...context, event: 'tool_completed', taskId: permit.request.task.taskId, toolId: permit.request.toolId,
+        allowed: true, permitId: permit.id, capabilityId: permit.chain[0]!.id, outcome });
+    }finally{const record=this.bindings.get(permit.request.task)!;record.holds--;this.settle(record);this.prune();}
   }
 
   /** 受控 Artifact 服务复核实际已提交的执行许可；伪造 token 或参数不能直接调用服务。 */
@@ -266,7 +310,7 @@ export class ExecutionGate {
   /** 只返回脱敏快照；观察时清理过期预占，不暴露可变内部记录。 */
   snapshot() {
     let now = this.lastNow;
-    try { now = this.readClock(); this.sweep(now); }
+    try { this.collect(); now=this.lastNow; }
     catch { /* 时钟已标记不可信，仍允许宿主读取最后一次有效状态进行诊断。 */ }
     const capabilities = [...this.capabilities.values()].map(record => ({
       // 运行报告不复制授权规则的值，避免参数约束或资源标识随审计外泄。
@@ -278,7 +322,8 @@ export class ExecutionGate {
       reservedUses: record.reservedUses, committedUses: record.committedUses,
     }));
     return { policyVersion: this.policyVersion, clockHealthy: this.clockHealthy,
-      events: this.events.map(event => ({ ...event })), pendingPermits: this.permits.size,
+      retention:{retainedTasks:this.retainedTasks,liveTasks:this.liveTasks,boundSessions:this.activeSessions.size,policyVersions:this.policyHistory.size,maxActiveTasks:this.maxActiveTasks,maxCapabilities:this.maxCapabilities,maxPolicyVersions:this.maxPolicyVersions},
+      events: this.events.snapshot().map(event => ({ ...event })),eventRetention:this.events.stats(), pendingPermits: this.permits.size,
       inFlight: this.dispatched.size,
       tasks: [...this.tasks.values()].map(record => ({ ...record.context, state: record.state })),
       capabilities,
@@ -310,8 +355,9 @@ export class ExecutionGate {
     const record = this.bindings.get(task);
     if (record === undefined) return 'TASK_NOT_BOUND';
     if (task.policyVersion !== this.policyVersion) return 'POLICY_CHANGED';
+    if(record.expired)return 'TASK_EXPIRED';
     if (record.state !== 'ACTIVE') return 'TASK_INACTIVE';
-    if (this.epochs.get(task.sessionId) !== task.epoch) return 'EPOCH_MISMATCH';
+    if (this.activeSessions.get(task.sessionId)!==record) return 'EPOCH_MISMATCH';
     if (now >= task.expiresAt) return 'TASK_EXPIRED';
     return undefined;
   }
@@ -343,6 +389,22 @@ export class ExecutionGate {
 
   private sweep(now: number): void {
     for (const [token, permit] of this.permits) if (now >= permit.expiresAt) this.release(token);
+  }
+
+  private settle(record:TaskRecord):void{
+    // 权限先关闭；清理失败不跳过其余回调，并使整条审计流失效。
+    if(record.state==='ACTIVE'||record.holds!==0||record.settled)return;
+    record.settled=true;this.liveTasks--;
+    for(const cleanup of record.cleanup){try{cleanup();}catch{this.audit.fail();}}
+    record.cleanup.clear();
+  }
+  private prune():void{
+    // 只移除已经完全静止的历史；WeakMap 中的旧句柄仍指向关闭记录，不能恢复授权。
+    const closed=[...this.tasks.values()].filter(record=>record.settled);
+    for(const record of closed.slice(0,Math.max(0,closed.length-this.retainedTasks))){
+      for(const id of record.capabilities)this.capabilities.delete(id);
+      record.capabilities.length=0;this.tasks.delete(record.context.taskId);
+    }
   }
 
   private status(record: CapabilityRecord, now: number): CapabilityStatus {

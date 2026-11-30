@@ -1,9 +1,10 @@
 /** 校验因果记录，不能把不完整审计或无实际 dispatch 的 allow 当作执行成功。 */
 import type { AuditEvent } from '../../src/application/execution-audit.ts';
 
-export function validateTrialRecord(audit: { healthy: boolean; events: readonly AuditEvent[] }, expectedResults: number) {
+export function validateTrialRecord(audit: { healthy: boolean; events: readonly AuditEvent[];retention?:{dropped:number} }, expectedResults: number) {
   const issues = new Set<string>();
   if (!audit.healthy) issues.add('AUDIT_UNAVAILABLE');
+  if((audit.retention?.dropped??0)>0)issues.add('AUDIT_WINDOW_TRUNCATED');
   const attempts = new Map<string, { taskId: string; ended: boolean }>();
   const fixedTasks = new Map<string,boolean>();
   const executions = new Map<string, AuditEvent[]>();

@@ -55,6 +55,8 @@ export class DshFirewall {
 
   /** 不传 flow 保留 F0 授权基线；生产范围必须由宿主显式选择并审查输入来源。 */
   constructor(readonly gate: ExecutionGate, readonly flow?: SessionFlow) { flow?.attachAudit(gate.audit); }
+  /** 只暴露关联数量，正文、Agent 对象与来源标签均不进入诊断。 */
+  stats(){return {boundSessions:this.sessions.size,ownedTasks:this.ownedTasks.size};}
 
   /** Cordis 管理 Guard 和监听器的生命周期；清理阶段先关闭入口再释放预占。 */
   readonly plugin = {
@@ -68,7 +70,7 @@ export class DshFirewall {
         const task = this.sessions.get(id);
         if (task !== undefined) this.gate.assertBinding(task, { sessionId: id, agentId: task.agentId });
         return task;
-      }, this.flow);
+      }, this.flow,task=>this.gate.holdTask(task));
       this.correlate = (exec, task) => correlate(exec.token, task,
         this.descriptors.has(ctx.tools.executable(exec.name, exec.agent, exec.toolSet)!) ? exec.name : 'UNKNOWN_TOOL', String(exec.callId));
       ctx.tools.guard(exec => {
@@ -117,6 +119,12 @@ export class DshFirewall {
     this.bindings.set(agent, task);
     this.owners.set(task, agent);
     this.ownedTasks.add(task);
+    this.gate.onTaskSettled(task,()=>{
+      if(this.sessions.get(task.sessionId)===task)this.sessions.delete(task.sessionId);
+      this.ownedTasks.delete(task);this.owners.delete(task);
+      // Agent -> Task 为弱引用，保留至原生最终通知结束，避免丢失 pipeline_result 关联。
+      this.flow?.releaseTask(task);this.gate.audit.releaseTask(task.taskId);
+    });
   }
 
   /** 只包装受审查的注册对象，保留原有 Schema、渲染器与副作用实现。 */

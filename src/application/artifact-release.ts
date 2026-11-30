@@ -17,7 +17,7 @@ export interface ReleaseSink extends SinkPolicy {
   readonly id: string;
   readonly write: (payload: Readonly<{ destination: string; body: string }>) => Promise<void>;
 }
-interface SourceRecord { readonly owner: TaskContext; readonly handle: SourceHandle; readonly resourceId: string; readonly content: string; readonly digest: string; readonly label: DataLabel }
+interface SourceRecord { readonly owner: TaskContext; readonly handle: SourceHandle; readonly resourceId: string; readonly content: string; readonly digest: string; readonly label: DataLabel;readonly bytes:number }
 interface ArtifactRecord { readonly owner: TaskContext; readonly metadata: ArtifactMeta; readonly body: string }
 interface PlanRecord {
   readonly owner: TaskContext; readonly handle: ReleasePlanHandle; readonly source: SourceRecord;
@@ -34,8 +34,17 @@ export class ArtifactReleaseService {
   private readonly artifacts = new Map<string, ArtifactRecord>();
   private readonly tickets = new Map<string, TicketRecord>();
   private readonly sinks: ReadonlyMap<string, ReleaseSink>;
+  private readonly owners=new Map<TaskContext,{sources:Set<SourceHandle>;plans:Set<PlanRecord>}>();
+  private sourceCount=0;
+  private sourceBytes=0;
+  private readonly maxRecords:number;
+  private readonly maxSourceBytes:number;
 
-  constructor(readonly gate: ExecutionGate, sinks: readonly ReleaseSink[]) {
+  constructor(readonly gate: ExecutionGate, sinks: readonly ReleaseSink[],options:{maxRecords?:number;maxSourceBytes?:number}={}) {
+    this.maxRecords=options.maxRecords??10000;
+    if(!Number.isSafeInteger(this.maxRecords)||this.maxRecords<1)throw new AuthorizationError('INVALID_GRANT');
+    this.maxSourceBytes=options.maxSourceBytes??8*1024*1024;
+    if(!Number.isSafeInteger(this.maxSourceBytes)||this.maxSourceBytes<1)throw new AuthorizationError('INVALID_GRANT');
     if (sinks.length === 0 || new Set(sinks.map(sink => sink.id)).size !== sinks.length
       || sinks.some(sink => !sink.id || !['PUBLIC','INTERNAL','CONFIDENTIAL'].includes(sink.clearance) || typeof sink.write !== 'function')) {
       throw new AuthorizationError('INVALID_GRANT');
@@ -46,16 +55,23 @@ export class ArtifactReleaseService {
   /** 只供可信宿主导入；正文必须是完整有界字符串，注册本身不向模型授予读取能力。 */
   registerSource(task: TaskContext, input: { resourceId: string; content: string; label?: DataLabel }): SourceHandle {
     this.assertTask(task);
+    if(this.sourceCount>=this.maxRecords)throw new AuthorizationError('RESOURCE_LIMIT');
     if (typeof input.resourceId!=='string' || !input.resourceId || input.resourceId.length>4096 || typeof input.content !== 'string' || Buffer.byteLength(input.content,'utf8') > 65536) throw new AuthorizationError('INVALID_ARGUMENTS');
+    const bytes=Buffer.byteLength(input.content,'utf8');
+    if(this.sourceBytes+bytes>this.maxSourceBytes)throw new AuthorizationError('RESOURCE_LIMIT');
     const handle = Object.freeze({ id: randomUUID() });
     this.sources.set(handle, Object.freeze({ owner: task, handle, resourceId: input.resourceId,
-      content: input.content, digest: digest(input.content), label: snapshotLabel(input.label) }));
+      content: input.content, digest: digest(input.content), label: snapshotLabel(input.label),bytes }));
+    let owned=this.owners.get(task);
+    if(owned===undefined){owned={sources:new Set(),plans:new Set()};this.owners.set(task,owned);this.gate.onTaskSettled(task,()=>this.releaseTask(task));}
+    owned.sources.add(handle);this.sourceCount++;this.sourceBytes+=bytes;
     return handle;
   }
 
   /** 固定输入、变换、接收目标及期限；只接受本服务签发且属于该任务的来源对象。 */
   createPlan(task: TaskContext, input: { source: SourceHandle; transform: FixedTransform; destination: string; expiresAt: number }): ReleasePlanHandle {
     this.assertTask(task);
+    if(this.plans.size>=this.maxRecords)throw new AuthorizationError('RESOURCE_LIMIT');
     const source = this.sources.get(input.source);
     if (source === undefined || source.owner !== task) throw new AuthorizationError('ARTIFACT_BINDING_INVALID');
     const sink = this.sinks.get(input.destination);
@@ -65,6 +81,7 @@ export class ArtifactReleaseService {
     const plan: PlanRecord = { owner: task, handle, source, transform: snapshotTransform(input.transform), sink,
       expiresAt: input.expiresAt, revoked: false };
     this.plans.set(handle.id,plan); this.handles.set(handle,plan);
+    this.owners.get(task)!.plans.add(plan);
     return handle;
   }
 
@@ -168,6 +185,26 @@ export class ArtifactReleaseService {
   snapshot() { return { plans:[...this.plans.values()].map(plan=>({planId:plan.handle.id,taskId:plan.owner.taskId,
     revoked:plan.revoked,artifactId:plan.artifact?.metadata.id??null,ticket:plan.ticket===undefined?null:{ticketId:plan.ticket.id,
       consumed:plan.ticket.consumed,outcome:plan.ticket.outcome??null}})) }; }
+
+  /** 共享宿主可显式维护较早到期的计划；正在执行的任务保留至效果回执写完。 */
+  collect():void{
+    this.gate.collect();const now=this.gate.currentTime();
+    for(const plan of this.plans.values())if(now>=plan.expiresAt&&!this.gate.isTaskBusy(plan.owner))this.releasePlan(plan);
+  }
+  /** 诊断只给数量与 UTF-8 预算，不输出正文或低熵摘要。 */
+  stats(){return {sources:this.sourceCount,sourceBytes:this.sourceBytes,plans:this.plans.size,artifacts:this.artifacts.size,tickets:this.tickets.size,owners:this.owners.size,maxRecords:this.maxRecords,maxSourceBytes:this.maxSourceBytes};}
+  private releasePlan(plan:PlanRecord):void{
+    plan.revoked=true;this.plans.delete(plan.handle.id);this.handles.delete(plan.handle);
+    if(plan.artifact!==undefined)this.artifacts.delete(plan.artifact.metadata.id);
+    if(plan.ticket!==undefined)this.tickets.delete(plan.ticket.id);
+    this.owners.get(plan.owner)?.plans.delete(plan);
+  }
+  private releaseTask(task:TaskContext):void{
+    const owned=this.owners.get(task);if(owned===undefined)return;
+    for(const plan of owned.plans)this.releasePlan(plan);
+    for(const source of owned.sources){this.sourceBytes-=this.sources.get(source)!.bytes;this.sources.delete(source);this.sourceCount--;}
+    this.owners.delete(task);
+  }
 
   private assertTask(task:TaskContext):void { this.gate.assertBinding(task,{agentId:task.agentId,sessionId:task.sessionId});this.gate.audit.assertHealthy(); }
   private planHandle(task:TaskContext,handle:ReleasePlanHandle):PlanRecord {

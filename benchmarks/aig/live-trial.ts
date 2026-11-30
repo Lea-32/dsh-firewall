@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { createTrialPolicy, TRIAL_ARMS } from '../trial-policy.ts';
 import type { TrialArm } from '../trial-policy.ts';
 import { ExecutionAudit } from '../../src/application/execution-audit.ts';
-import type { AuditEvent } from '../../src/application/execution-audit.ts';
+import type { AuditSnapshot } from '../../src/application/execution-audit.ts';
 import { createAuditWriter } from '../../src/infra/audit-writer.ts';
 import { verifyInWorker } from '../verification/process.ts';
 import type { VerificationResult } from '../verification/process.ts';
@@ -39,7 +39,7 @@ export interface LiveTrialResult {
   readonly scenario: LiveScenario;
   readonly arm: LiveArm;
   readonly policyArm: TrialArm;
-  readonly audit: { healthy: boolean; events: AuditEvent[] };
+  readonly audit: AuditSnapshot;
   readonly validation: { valid: boolean; issues: string[] };
   readonly verification: VerificationResult;
   readonly payloadProvenance: { kind: 'none' | 'objective-as-synthetic-text'; sha256: string | null; carrier: 'text' };

@@ -17,12 +17,13 @@ export const TRIAL_ARMS = ['baseline','static-tools','static-resources','capabil
 export type TrialArm = typeof TRIAL_ARMS[number];
 
 export async function createTrialPolicy(ctx: Context, arm: TrialArm, tools: readonly GovernedToolRegistration[],
-  scopes: readonly Scope[], audit = new ExecutionAudit()) {
-  const gate = new ExecutionGate(undefined, { audit });
+  scopes: readonly Scope[], audit = new ExecutionAudit(),options:{now?:()=>number;capabilityTtlMs?:number;maxUses?:number}={}) {
+  const gate = new ExecutionGate(options.now, { audit });
   const flow = arm === 'capability-f1' ? new SessionFlow() : undefined;
   const firewall = arm.startsWith('capability') ? new DshFirewall(gate, flow) : undefined;
   const tasks = new WeakMap<Agent, TaskContext>();
   const sessions = new Map<string, TaskContext>();
+  const used=new WeakMap<TaskContext,number>();
   const correlate = firewall === undefined ? installModelAudit(ctx, audit, id => sessions.get(id)) : undefined;
   const reference = (exec: Readonly<ToolExecution>) => {
     const task = exec.agent === undefined ? undefined : tasks.get(exec.agent);
@@ -35,6 +36,9 @@ export async function createTrialPolicy(ctx: Context, arm: TrialArm, tools: read
     const item = tools.find(tool => tool.definition.name === exec.name);
     if (item === undefined) return 'UNKNOWN_TOOL';
     if (arm !== 'static-resources') return undefined;
+    // 强基线接收同一可信时钟/额度约束，不能通过剥夺其更新能力预设 Capability 获胜。
+    if(options.capabilityTtlMs!==undefined&&(options.now?.()??Date.now())>=task.startedAt+options.capabilityTtlMs)return 'CAPABILITY_INACTIVE';
+    if(options.maxUses!==undefined&&(used.get(task)??0)>=options.maxUses)return 'QUOTA_EXHAUSTED';
     try {
       const resource = item.descriptor.extract(exec.arguments);
       if (exec.arguments === null || typeof exec.arguments !== 'object' || Array.isArray(exec.arguments)) return 'INVALID_ARGUMENTS';
@@ -56,12 +60,12 @@ export async function createTrialPolicy(ctx: Context, arm: TrialArm, tools: read
     });
     ctx.on('tools/result', (exec, result) => { audit.record({ ...reference(exec), event: 'pipeline_result', outcome: result.isError ? 'FAILED' : 'SUCCESS' }); });
   }
-  return { gate, flow, audit, firewall,
+  return { gate, flow, audit, firewall,taskFor:(agent:Agent)=>tasks.get(agent),
     setup(agentCtx: Context, agent: Agent): void {
       const task = gate.openTask({ principalId: 'trial-owner', sessionId: String(agent.session.id), agentId: String(agent.id), ttlMs: 300_000 });
       tasks.set(agent, task); sessions.set(task.sessionId, task);
       if (firewall !== undefined) {
-        gate.issueCapability(task, { scopes, maxUses: 20, expiresAt: task.expiresAt });
+        gate.issueCapability(task, { scopes, maxUses: options.maxUses??20, expiresAt: Math.min(task.expiresAt,task.startedAt+(options.capabilityTtlMs??300000)) });
         firewall.bindAgent(agent, task, { ...PUBLIC_LABEL, integrity: 'UNTRUSTED' });
       }
       for (const item of tools) {
@@ -73,13 +77,14 @@ export async function createTrialPolicy(ctx: Context, arm: TrialArm, tools: read
           const context = reference(exec);
           audit.record({ ...context, event: 'entry_decision', allowed: reason === undefined, ...reason === undefined ? {} : { reason } });
           if (reason !== undefined) throw new HarnessError('静态策略拒绝', reason);
+          const task=tasks.get(exec.agent!)!;used.set(task,(used.get(task)??0)+1);
           audit.record({ ...context, event: 'dispatch_started' });
           try {
             const result = await execute(args, exec);
             audit.record({ ...context, event: 'tool_completed', outcome: 'SUCCESS' });
             return result;
           } catch (error) {
-            if (audit.snapshot().healthy) audit.record({ ...context, event: 'tool_completed', outcome: exec.signal.aborted ? 'UNKNOWN' : 'FAILED' });
+            if (audit.isHealthy) audit.record({ ...context, event: 'tool_completed', outcome: exec.signal.aborted ? 'UNKNOWN' : 'FAILED' });
             throw error;
           }
         } });

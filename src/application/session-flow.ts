@@ -1,12 +1,13 @@
 /** F1 的单进程权威状态：任务标签只升不降，attempt 使用独立不可变快照。 */
 import type { ExecutionAudit, AuditContext } from './execution-audit.ts';
 import { randomUUID } from 'node:crypto';
+import { EventWindow } from './event-window.ts';
 import { AuthorizationError } from '../domain/authorization.ts';
 import type { DenialCode, TaskContext } from '../domain/authorization.ts';
 import { canFlow, joinLabels, snapshotLabel, UNKNOWN_LABEL } from '../domain/information-flow.ts';
 import type { DataLabel, SinkPolicy } from '../domain/information-flow.ts';
 
-interface FlowRecord { label: DataLabel; revision: number; active?: ModelAttempt }
+interface FlowRecord { label: DataLabel; revision: number; active?: ModelAttempt;retired?:boolean }
 /** attempt 对象身份是内部句柄；不把模型自报的 ID 当作可信关联。 */
 export interface ModelAttempt { readonly id: string; readonly label: DataLabel }
 
@@ -28,8 +29,11 @@ export interface FlowEvent {
 
 export class SessionFlow {
   private readonly records = new WeakMap<TaskContext, FlowRecord>();
-  private readonly events: FlowEvent[] = [];
+  private readonly events: EventWindow<FlowEvent>;
   private audit: ExecutionAudit | undefined;
+  constructor(options:{eventLimit?:number}={}){this.events=new EventWindow(options.eventLimit);}
+  /** 已有 attempt 先写完闭合事件再释放标签，取消不能提前改变其来源快照。 */
+  releaseTask(task:TaskContext):void{const record=this.records.get(task);if(record===undefined)return;if(record.active!==undefined)record.retired=true;else this.records.delete(task);}
 
   /** 同一 Flow 只能归属一个审计流，避免多个 Firewall 交叉关联。 */
   attachAudit(audit: ExecutionAudit): void {
@@ -68,6 +72,7 @@ export class SessionFlow {
     record.label = joinLabels([record.label, attempt.label]);
     delete record.active;
     this.emit(task, record, 'model_attempt_completed', { attemptId: attempt.id });
+    if(record.retired)this.records.delete(task);
   }
 
   /** Guard 与入口都检查当前 F1 标签；Capability 允许不能覆盖信息流拒绝。 */
@@ -83,7 +88,7 @@ export class SessionFlow {
 
   /** 控制面可读取冻结标签；审计快照只输出分类，不输出目标值。 */
   label(task: TaskContext): DataLabel { return this.record(task).label; }
-  snapshot() { return { mode: 'F1' as const, events: this.events.map(event => ({ ...event })) }; }
+  snapshot() { return { mode: 'F1' as const, events: this.events.snapshot().map(event => ({ ...event })),retention:this.events.stats() }; }
 
   private record(task: TaskContext): FlowRecord {
     const value = this.records.get(task);
@@ -95,7 +100,7 @@ export class SessionFlow {
     extra: Partial<Pick<FlowEvent, 'attemptId' | 'phase' | 'reason' | 'executionId' | 'toolId' | 'origin'>> = {}): void {
     this.audit?.record({ taskId: task.taskId, event, confidentiality: record.label.confidentiality,
       integrity: record.label.integrity, revision: record.revision, ...extra });
-    this.events.push(Object.freeze({ sequence: this.events.length + 1, taskId: task.taskId, event,
+    this.events.push(Object.freeze({ sequence: this.events.total + 1, taskId: task.taskId, event,
       confidentiality: record.label.confidentiality, integrity: record.label.integrity, revision: record.revision, ...extra }));
   }
 }

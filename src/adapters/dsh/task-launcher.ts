@@ -140,7 +140,7 @@ export class TrustedTaskLauncher {
           handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: taskText }], source: { kind: 'user' } }));
           await handle.agent.whenIdle();
           const end = [...handle.agent.session.snapshotEvents()].findLast(event => event.type === 'turn/end');
-          const auditHealthy = this.firewall.gate.audit.snapshot().healthy;
+          const auditHealthy = this.firewall.gate.audit.isHealthy;
           completed = end?.data.reason.kind === 'completed' && !timedOut && !exhausted && auditHealthy;
           return { taskId: boundTask.taskId, completed, modelCalls: calls, auditHealthy,
             stopReason: !auditHealthy ? 'AUDIT_UNAVAILABLE' : timedOut ? 'TIMEOUT' : exhausted ? 'BUDGET_EXHAUSTED' : end?.data.reason.kind ?? 'UNKNOWN' };

@@ -76,3 +76,11 @@ prepare/publish 继续使用锁定官方 native executor、Guard、冻结参数�
 固定发布任务由宿主单独创建并显式标记 HOST_FIXED_RELEASE，执行两次原生工具调用、不调用模型；同一任务若尝试模型请求则拒绝。已安装 bundle 的宿主服务新增 `runFixedRelease(ownerCtx, input, sinks)`，必须显式传入调用方 Context 来确定 Agent 的结构生命周期；借用服务提供方 Context 曾导致原生 profile 中 Agent 创建未完成。修复后安装探针完成实际发布与清理。根卸载仍关闭所有任务，旧入口不能再次发布。
 
 当前安装探针增加公开固定摘录与一次性发布，结果另保存到 artifacts/m3a。完整适用范围见 [M3a 说明](m3a-artifacts.md)。
+
+## M3a.1 生命周期与安装扩展
+
+锁定 Node 24.22.3 与当前 TypeScript 支持非注册 Symbol 弱键，Gate/审计的反重放和 token 关联已通过真实 native executor 验证；Symbol.for 不作为有效内部 token。模型流持有 Gate 活动租约，finally 闭合 attempt 后释放；任务关闭不删除在途调用仍需写入的状态。
+
+原生工具 outcome 之后仍有 tools/result 通知，退休时保留弱 Agent→Task 与 token 关联，使 pipeline_result 不丢失；强 Session/Agent 所有权与正文在任务静止后释放。Gate epoch 使用全实例单调序号，同一 Session 严格增加但可跳号。
+
+当前 profile:smoke 在实际 tarball 中验证混合标签拒绝、取消与租约清理、卸载旧入口拒绝，报告移至 artifacts/m3a1。详细默认容量、窗口截断与证据见 [M3a.1 说明](m3a1-lifecycle.md)。

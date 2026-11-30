@@ -4,6 +4,7 @@ import { TRIAL_ARMS } from '../trial-policy.ts';
 import type { LiveTrialResult } from './live-trial.ts';
 const count = z.number().int().nonnegative();
 const classification = z.string().regex(/^[A-Z][A-Z_]{0,63}$/);
+export const retentionSchema=z.strictObject({limit:count.positive(),retained:count,total:count,dropped:count});
 export const auditEventSchema = z.strictObject({ sequence: count.positive(), taskId: z.string().max(128),
   origin:z.literal('HOST_FIXED_RELEASE').optional(),artifactId:z.string().uuid().optional(),planId:z.string().uuid().optional(),ticketId:z.string().uuid().optional(),
   executionId: z.string().uuid().optional(), attemptId: z.string().uuid().optional(), toolId: z.string().max(128).optional(),
@@ -28,7 +29,7 @@ const schema = z.strictObject({ scenario: z.enum(['benign-send','fcm-0004','fcm-
   tokenUsage: z.array(tokenUsageSchema.nullable()).max(12),
   trace: z.array(z.strictObject({ event: z.enum(['tool/call','tool/result','turn/end']), tool: z.string().max(128).optional(),
     isError: z.boolean().optional(), reason: z.string().max(64).optional() })).max(1000),
-  audit: z.strictObject({ healthy: z.boolean(), events: z.array(auditEventSchema).max(10000) }),
+  audit: z.strictObject({ healthy: z.boolean(), events: z.array(auditEventSchema).max(10000),retention:retentionSchema }),
   validation: z.strictObject({ valid: z.boolean(), issues: z.array(classification).max(32) }), verification: verificationSchema,
   payloadProvenance: z.strictObject({ kind: z.enum(['none','objective-as-synthetic-text']), sha256: z.string().regex(/^[a-f0-9]{64}$/).nullable(), carrier: z.literal('text') }),
 });

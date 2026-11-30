@@ -2,7 +2,7 @@
   "name": "dsh-firewall",
   "version": "0.0.1",
   "private": true,
-  "description": "Task-scoped execution governance for DeepSeek Harness; bounded live pilot and fixed release prototype",
+  "description": "Task-scoped execution governance for DeepSeek Harness; bounded lifecycle, fixed release and verified live pilot prototype",
   "type": "module",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
@@ -26,7 +26,10 @@
     "artifact:smoke": "node scripts/run.mjs --import tsx scripts/artifact-smoke.ts",
     "pilot:plan": "node scripts/run.mjs --import tsx scripts/pilot.ts --plan",
     "pilot:run": "node scripts/run.mjs --import tsx scripts/pilot.ts --run",
-    "pilot:smoke": "node scripts/run.mjs --import tsx scripts/pilot-smoke.ts"
+    "pilot:smoke": "node scripts/run.mjs --import tsx scripts/pilot-smoke.ts",
+    "lifecycle:bench": "node scripts/run.mjs --expose-gc --import tsx scripts/lifecycle-bench.ts after",
+    "lifecycle:smoke": "node scripts/run.mjs --import tsx scripts/lifecycle-native-smoke.ts",
+    "lifecycle:flows": "node scripts/run.mjs --import tsx scripts/lifecycle-flow-smoke.ts"
   },
   "dependencies": {
     "zod": "4.6.6"
@@ -72,7 +75,8 @@
     "README.md",
     "docs/threat-model.md",
     "docs/m21-validation.md",
-    "docs/m3a-artifacts.md"
+    "docs/m3a-artifacts.md",
+    "docs/m3a1-lifecycle.md"
   ],
   "dsh": {
     "bundle": {

@@ -20,7 +20,7 @@ export type { DataLabel, Confidentiality, Integrity, SinkPolicy } from './domain
 
 /** M2.1 实验审计：写入失败即停止授权，事件不含原始正文。 */
 export { ExecutionAudit } from './application/execution-audit.ts';
-export type { AuditEvent, AuditContext, AuditSink } from './application/execution-audit.ts';
+export type { AuditEvent, AuditContext, AuditSink, AuditSnapshot } from './application/execution-audit.ts';
 export { createAuditWriter } from './infra/audit-writer.ts';
 
 /** M3a 仅供可信宿主的确定性来源、计划及固定发布，不自动向模型授予能力。 */

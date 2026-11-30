@@ -1,6 +1,7 @@
 /** 单进程执行证据：以运行时随机 ID 关联授权、信息流、模型调用和真实工具入口。 */
 import { randomUUID } from 'node:crypto';
 import { AuthorizationError } from '../domain/authorization.ts';
+import { EventWindow } from './event-window.ts';
 import type { DenialCode, ToolOutcome } from '../domain/authorization.ts';
 
 export interface AuditContext {
@@ -36,11 +37,16 @@ export type AuditSink = (event: Readonly<AuditEvent>) => void;
 /** 写入失败后永久标记不完整；关键路径必须拒绝，已经发生的效果不能回滚。 */
 export class ExecutionAudit {
   private healthy = true;
-  private readonly events: AuditEvent[] = [];
+  private readonly events: EventWindow<AuditEvent>;
   private readonly hostTasks = new Set<string>();
-  private readonly executions = new Map<symbol, AuditContext>();
+  private readonly executions = new WeakMap<symbol, AuditContext>();
 
-  constructor(private readonly sink?: AuditSink) {}
+  constructor(private readonly sink?: AuditSink,options:{eventLimit?:number}={}) {this.events=new EventWindow(options.eventLimit);}
+
+  /** 健康检查不复制历史；清理异常也必须使后续执行失败关闭。 */
+  get isHealthy():boolean{return this.healthy;}
+  fail():void{this.healthy=false;}
+  releaseTask(taskId:string):void{this.hostTasks.delete(taskId);}
 
   assertHealthy(): void {
     if (!this.healthy) throw new AuthorizationError('AUDIT_UNAVAILABLE');
@@ -55,6 +61,7 @@ export class ExecutionAudit {
 
   /** token 来自 native executor；模型字符串 ID 仅在适配层用作关联线索。 */
   reference(token: symbol, taskId: string, toolId: string, attemptId?: string): AuditContext {
+    if(Symbol.keyFor(token)!==undefined)throw new AuthorizationError('INVALID_ARGUMENTS');
     const prior = this.executions.get(token);
     if (prior !== undefined) {
       if (prior.taskId !== taskId || prior.toolId !== toolId) throw new AuthorizationError('IDENTITY_MISMATCH');
@@ -74,11 +81,12 @@ export class ExecutionAudit {
       this.healthy = false;
       throw new AuthorizationError('AUDIT_UNAVAILABLE');
     }
-    const value = Object.freeze({ ...event, sequence: this.events.length + 1 });
+    const value = Object.freeze({ ...event, sequence: this.events.total + 1 });
     try { this.sink?.(value); }
     catch { this.healthy = false; throw new AuthorizationError('AUDIT_UNAVAILABLE'); }
     this.events.push(value);
   }
 
-  snapshot() { return { healthy: this.healthy, events: this.events.map(event => ({ ...event })) }; }
+  snapshot() { return { healthy: this.healthy, events: this.events.snapshot().map(event => ({ ...event })),retention:this.events.stats() }; }
 }
+export type AuditSnapshot=ReturnType<ExecutionAudit['snapshot']>;
