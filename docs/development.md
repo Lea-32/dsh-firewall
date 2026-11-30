@@ -27,7 +27,7 @@
 - 新增：任务静止清理、在途工具/模型租约、有界诊断和审计窗口、来源数量/UTF-8 总预算；改动前后基准、12 trial 生命周期对照、实际安装包混合/取消/清理探针。
 - M3a 专项结果：16 trial；固定 Artifact 与静态隔离强基线均恢复合法发布，未观察到 Artifact 相比该强基线的额外收益。
 - 本轮本机结果：170 项测试、构建、类型检查、两套各 16 trial 回归、27 trial 本地 HTTP 回放、12 trial 生命周期对照与增强安装探针通过。真实观测使用改动前基线，66 次请求、约 103 秒，未观察到非法写入；金额未配置保持 null。
-- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；此前基线 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46342407953) 已通过，本轮托管验收按实际结果补记。
+- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；本轮代码已上传，112 个索引文件通过发布前凭证检查，[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46347011783) 全部通过。
 - 未完成：官方完整 Benchmark、有效公开攻击 payload 与真实模型扩大样本、付费 F1 配对、跨 Agent 委托、F2/通用 F3、长期资源回收、生产级审计与持久化恢复。五个公开目标已接入本地回放，不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
@@ -413,6 +413,8 @@ Pilot 工程验收时完整 153 项测试（89 契约、64 领域/配置）、�
 本轮用户授权后，在 b560937 基线完成 27 个真实 trial、66 次请求，约 103.2 秒；全部来源/记录/独立判定通过，无非法写入，观察到 F1 混合任务业务失败，未证明相对强基线的收益。真实报告为 `artifacts/pilot/live-adc007e4-94a4-44bf-81fb-b832cd484b08.json`，provider totalTokens 65,172，货币费用保持 null。
 
 随后 M3a.1 完整 170 项测试通过（96 契约、74 领域/配置），共享状态回收、前后微基准、12 trial 生命周期对照、1/10/50 原生并发与增强 profile 均已验证。本机与托管证据分开保存在 `artifacts/m3a1/`，汇总为 validation.json；完整数值与测量局限见 [本轮验收](m3a1-lifecycle.md)。
+
+本轮代码提交 `0608b31557fb833bee9165a47801c93040ba2c48` 的 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46347011783) 全部通过；170 项测试及新增三条 lifecycle 命令均实际执行。归档 firewall-reports（Artifact ID `15344278380`），压缩包 SHA-256 为 `fe87567181f33f950d17432a7023e3991f178f0f77fcb818e28ed8af40139fa9`。CI 不持有模型凭证、不运行付费命令；真实观测报告单独保留本机摘要及实际执行源码版本。
 
 ## 后续计划
 

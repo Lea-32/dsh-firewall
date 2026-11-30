@@ -117,7 +117,9 @@ collect 在新任务启动和快照时也会执行。没有常驻清理定时器
 
 实际 tarball/profile 新增秘密读取后公开发送拒绝、取消任务拒绝、活动租约释放后清理检查；原有合法发送 1 次、Artifact 发布 1 次、错误目标拒绝和卸载后旧入口拒绝仍保留。卸载检查使用此前仍活跃的合法任务，不能用已经取消的任务替代卸载验证。最终 ownedTasks/boundSessions 均为 0，模型调用 0 次。
 
-本机完整 **170 项测试通过：96 项契约、74 项领域/配置，新增 17 项**。类型、构建、既有 M2.1/M3a 两套各 16 trial、27 trial HTTP 回放、12 trial 生命周期对照、1/10/50 原生档及最终安装包探针通过。托管 CI 新增三条 lifecycle 命令，不运行任何付费模型；实际托管结果在完成后补记。
+本机完整 **170 项测试通过：96 项契约、74 项领域/配置，新增 17 项**。类型、构建、既有 M2.1/M3a 两套各 16 trial、27 trial HTTP 回放、12 trial 生命周期对照、1/10/50 原生档及最终安装包探针通过。托管 CI 新增三条 lifecycle 命令，不运行任何付费模型。
+
+[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46347011783) 已全部通过，对应代码提交 `0608b31557fb833bee9165a47801c93040ba2c48`。归档 firewall-reports（Artifact ID `15344278380`），包含 Linux 的改动后基准、原生并发、12 trial、HTTP 回放和安装证据；压缩包 SHA-256 为 `fe87567181f33f950d17432a7023e3991f178f0f77fcb818e28ed8af40139fa9`。真实模型报告与 Windows 改动前基准保留在本机，没有把它们冒充 CI 运行产物。
 
 ```powershell
 npm run lifecycle:bench   # 改动后微基准，显式 GC
