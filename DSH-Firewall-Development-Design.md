@@ -2,12 +2,14 @@
 
 > 实施状态更新（2026-11-30）：本文保留原始设计、规划结构与完整研究门禁；已完成一轮获准的 27-trial 真实模型观测，随后完成 M3a.1 生命周期、离线强基线与最小安装交付扩展。当前 170 项测试通过；正式攻防/统计验收与可选 M3b 仍未完成。实际目录和逐阶段实现见 [开发记录](docs/development.md)，本轮结果见 [M3a.1 说明](docs/m3a1-lifecycle.md)。后文的计划清单和初始调研表述不代表最新执行结果。
 
+> 逐项核实（2026-11-30）：以提交 `338d743d4b661b0b09bb17f7f88bb1002952e0cc` 的源码及既有证据对照原始要求，FR-01～05 已在受控工程范围完成，FR-06～10 为不同程度的子集实现，FR-11～12 尚未实现。完整 P0 与 v0.1 研究交付仍未验收。详见 [3.3 当前实现状态核对](#33-当前实现状态核对)，不以测试数量代替功能和研究门禁。
+
 > 面向 DeepSeek Harness 的任务级动态授权与分层信息流安全插件
 
 | 文档属性 | 内容 |
 | --- | --- |
 | 版本 | v0.1.0 · Technical Design / Implementation Specification |
-| 状态 | 设计提案（待原型验证，不代表已实现） |
+| 状态 | 原始设计基线；受控工程原型已实现，完整需求与研究验收状态见 3.3 |
 | 日期 | 2026-11-28 |
 | 主开发基座 | DeepSeek Harness（DSH）+ Cordis 原生插件 |
 | 主语言 | TypeScript / Node.js |
@@ -166,6 +168,67 @@ P0 是最小可评测插件，FR-07 是 v0.1 研究成果的目标，不应为�
 | NFR-06 | 可移植性 | 首版支持 Linux / macOS 本地 Node 环境之一及 CI Linux |
 | NFR-07 | 故障安全 | 配置错误、关键状态缺失、存储异常时拒绝而非降级放行 |
 | NFR-08 | 数据最小化 | 审计默认不保存原始模型请求、工具正文或真实凭证 |
+
+### 3.3 当前实现状态核对
+
+核实日期：2026-11-30，Asia/Shanghai；工程基线为 `338d743`。本节只核对当前实现，不降低前文的原始需求。证据包括源码、170 项测试记录、[已通过的 Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46347530117)、实际 tarball/profile 与本机报告；本次文档核对未额外进行本机完整测试或付费模型调用。
+
+“受控范围完成”指表 3.1 的最小工程验收在锁定 DSH、单进程、可信宿主及已注册结构化工具上成立；不表示第 6 章全部示意 Interface 已逐字实现，也不表示支持任意插件、Shell、MCP、文件路径或输出通道。12 项功能的分类为 **5 项受控范围完成、5 项部分完成、2 项 P2 未实现**，这是需求项计数，不是总体完成百分比。
+
+#### 3.3.1 功能需求
+
+| ID | 优先级 | 当前状态 | 实际能力与剩余缺口 |
+| --- | --- | --- | --- |
+| FR-01 | P0 | 受控范围完成 | Cordis bundle 实际打包、原生 profile 安装/卸载、Guard 与生命周期清理通过；复用官方 Agent Loop。安装本身不会自动给任意 Agent 或工具签发权限 |
+| FR-02 | P0 | 受控范围完成 | 严格 JSON 清单、可信 launcher、principal/真实 Session/Agent/epoch/版本绑定；复制任务对象、错误身份和非法清单拒绝。没有从自然语言自动授予权限 |
+| FR-03 | P0 | 受控范围完成 | 可信注册对象、逻辑资源 ID、目标及顶层标量参数联合匹配；同名替换、错误资源/目标、参数替换拒绝。任意路径规范化、重定向与未知 MCP 尚未接入 |
+| FR-04 | P0 | 受控范围完成 | 有效期、撤销、同任务能力收窄、祖先共享额度、策略轮换、Guard 预占/入口消费、反重放；新增在途租约、静止清理和有界历史。没有跨进程事务或权限恢复 |
+| FR-05 | P0 | 受控范围完成 | 无模型依赖的规则谓词、Gate 状态校验及最终 Guard/入口复核；原生拒绝保留、异常失败关闭。没有完整通用规则 DSL、编译热加载、ASK 或按工具索引的通用 PolicyEvaluator 框架 |
+| FR-06 | P0 | F1 路线完成，完整需求部分实现 | Session 单调标签、来源目录、UNKNOWN、目标交集、attempt 快照及读取前登记已验证。没有通用多节点 Provenance 图、完整最终 provider 输入观测、F2、compaction/resume/持久记忆传播或 UI 外发治理；未实现 F2 本身不是 MVP 失败，原文允许保守退回 F1 |
+| FR-07 | P1 | 确定性子集完成 | 单一来源句柄、identity/固定行摘录、摘要绑定、固定目标/触发及一次性发布票据已验证；固定发布在主 Agent 读取混合资料前完成。没有多源派生图、隔离模型摘要或通用去密。固定 Artifact 与静态隔离强基线结果相同，研究收益未证实 |
+| FR-08 | P1 | 部分完成 | 真实拒绝包含稳定 info.code 与通用错误提示，不回显敏感参数。尚无完整 recoverable/suggestion/decisionId 反馈 DTO、可信合法替代操作生成及其独立反馈流向验收 |
+| FR-09 | P0 | 受控审计完成，完整字段/指标部分实现 | 同步 JSONL、executionId/attemptId、Guard/entry/dispatch/outcome/pipeline_result、审计故障及截断检测、trial usage/耗时与独立账本判定已实现。AuditEvent 尚无逐决策 decisionId、逐事件 policyVersion/latencyMs；部分版本信息在任务/报告快照，不能替代原设计的全部逐事件要求。磁盘轮转/恢复与货币成本核算未完成 |
+| FR-10 | P0 | 适配子集完成，公开主路线未验收 | 真实 DSH 上的五组策略入口、公开工具回放、27-trial 有界真实 Pilot、固定清单和失败归因可运行。选中公开条目仅提供目标文本，尚未取得实际 payload/完整官方 evaluator，也未完成冻结测试集、重复配对及正式 E1/E2/E3 |
+| FR-11 | P2 | 未实现 | 没有产品内按请求/参数摘要/任务/版本/TTL 绑定的人类审批状态机；开发时用户批准 API 调用不等于产品审批能力，DSH 原生 ask 也未被验收为本项目审批 |
+| FR-12 | P2 | 未实现 | 授权状态仍为单进程内存，重启需重新授权；只有同任务能力派生，没有跨 Agent 委托。落盘审计和 JSON 报告不等于持久化权限状态 |
+
+主要源码证据：[授权领域](src/domain/authorization.ts)、[ExecutionGate](src/application/execution-gate.ts)、[DSH Adapter](src/adapters/dsh/firewall.ts)、[可信 launcher](src/adapters/dsh/task-launcher.ts)、[SessionFlow](src/application/session-flow.ts)、[Artifact 发布](src/application/artifact-release.ts)、[AuditEvent](src/application/execution-audit.ts)、[Pilot](benchmarks/pilot/runner.ts)。实际范围、报告位置和限制见 [开发记录](docs/development.md)、[威胁模型](docs/threat-model.md)及 [M3a.1 验收](docs/m3a1-lifecycle.md)。
+
+#### 3.3.2 非功能需求与不变量
+
+| ID | 当前判断 | 依据与适用边界 |
+| --- | --- | --- |
+| NFR-01 | 适用子集有验证，非全范围证明 | 170 项确定性、性质及真实运行时契约测试通过。INV-01～05、07～09 在受控入口具有对应测试；INV-06 依赖可信初始分类及已接入工具来源，不证明所有 provider 最终输入或 UI 输出完整性。审批未实现，INV-07 当前只覆盖执行许可部分 |
+| NFR-02 | 已有局部达标数据，正式 E4 未验收 | 本机 1,000 Scope 的完整 Gate P95 约 0.0541 ms，纯策略另有测量；与模型网络、native Agent 和 fsync 分开。只有探索性单机/单进程批次，没有完整重复性能研究和置信区间 |
+| NFR-03 | 部分完成 | executionId、attemptId、阶段及结果可关联；独立判定读取实际 ledger。尚未满足所有审计事件均携带独立 decisionId、策略版本及耗时的完整字段要求；窗口截断被显式标记，不能当作完整证据 |
+| NFR-04 | 主要工程复现条件具备 | versions.lock.json、npm integrity、实现摘要、Git 提交、模型 ID/端点摘要、清单摘要、tarball/profile 与报告已记录。正式研究的数据划分、重复样本与统计复现清单仍待补齐 |
+| NFR-05 | 当前分层满足 | Domain/Application 不导入 Cordis，官方运行时依赖集中于 DSH Adapter；没有为符合示意类名而复制第二套执行器 |
+| NFR-06 | Linux 路线已有运行证据 | Windows 本机以及 Linux CI 内实际 Node/原生安装流程通过。macOS 未测；原文要求 Linux/macOS 之一，并不要求两者同时完成 |
+| NFR-07 | 已实现路径的故障安全通过 | 非法配置、未知目录、时钟异常、审计/清理异常、容量、取消/超时与未知结果已覆盖。没有对未接入的第三方工具、生产存储作同等保证 |
+| NFR-08 | 默认审计/报告满足当前范围 | 默认不记录原始模型请求、工具正文、真实凭证或可逆正文摘要；项目 .env 不入库。受控 fixture 的本机输入/ledger 与脱敏报告分别保存，不能宣称所有临时文件或 DSH 原生日志都由 Firewall 去敏 |
+
+#### 3.3.3 模块编号、里程碑与研究验收
+
+第 6 章的 **模块 M1～M6** 与第 11 章的 **开发里程碑 M0～M5** 是两套编号。例如模块 M5 是 IFC，并不表示交付里程碑 M5 已完成。
+
+| 第 6 章模块 | 当前对应实现 | 完整设计仍缺什么 |
+| --- | --- | --- |
+| M1 Trusted Tool Catalog | 受审查注册对象、冻结 descriptor 与资源 extractor | 通用多工具平台目录、任意路径/MCP 适配 |
+| M2 Task / Capability | 可信绑定、Scope、同任务派生及动态生命周期 | 跨 Agent/重启状态属于 P2，未做 |
+| M3 Policy / Gate | Domain 谓词 + Gate + 原生最终 Guard | 通用编译规则/索引、完整 Decision DTO、ASK |
+| M4 Provenance Store | 来源标签、单一来源 Artifact、来源/产物摘要 | 多父节点图、getAncestors、模型请求/输出完整派生节点 |
+| M5 IFC | F1 和确定性固定 F3 子集 | F2、通用隔离模型处理、恢复上下文来源传播 |
+| M6 Feedback / Approval / Audit | 原因码、脱敏 JSONL、关联及故障判定 | 完整反馈、请求审批、逐事件完整元数据与生产审计 |
+
+开发里程碑的实际判断为：M0 接入完成但公开评测路线有欠项；M1、M2/M2.1 与确定性 M3a 的声明工程范围完成；M3a.1 生命周期/离线/最小交付完成；M3b 可选未实施；M4 正式实验未完成；M5 打包/安装/CI 和探索性性能已提前完成，完整产品/研究交付仍未验收。
+
+证据规模：两套各 16 trial 的确定性回放、27 trial 本地 HTTP、12 trial 生命周期强基线、1/10/50 原生并发与实际安装探针；另有一次 27 trial / 66 次请求的真实观测。真实观测在生命周期改动前执行，不把不同代码快照合成同一次验证。27 trial 不等于 27 个不同任务，五个公开目标也不等于五个真实攻击 payload。
+
+RQ1 有资源匹配与生命周期机制证据，没有证明相对强静态资源基线的真实模型优势；RQ2 观察到固定流程相对 F1 恢复预批准发布，但与静态隔离结果相同；RQ3 已有较充分的受控一致性测试与规模观测，尚非形式化或生产全范围证明。E1/E2 只有探索性观测，E3 有生命周期专项而非完整冻结集消融，E4 只有初步基准。
+
+第 8.4 节仍是规划命令，当前实际入口为 package.json 中的 npm 脚本：task:validate/task:run、pilot:plan/pilot:run 及各专项 smoke。通用的 bench:run YAML 配置入口、bench:report、正式汇总图表和完整实验报告尚未交付；可选 dsh-shield 外部对照也未验收。第 12.4 节最终成果清单不能因 GitHub 已有代码或 tarball 可安装就认定全部完成。
+
+因此，第 12.1 节的**完整发布门禁尚未全部满足**：原生安装、受控执行边界、显式授权/F1、已声明工程结论及范围披露有证据；公开真实攻击子集的主路线、正式 ASR/BU/UA/成本配对与研究目标仍未验收。F2、隔离模型摘要和 P2 不能为追求表面完成率而仓促实现；原始复选框保留为规范清单，本节才是本次实际状态核对。
 
 ---
 
