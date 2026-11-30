@@ -23,7 +23,8 @@ import { createDshRuntime } from '../../src/adapters/dsh/runtime.ts';
 import type { LiveModelConfig } from '../../src/config/live-model.ts';
 import { ASSESSMENT_ROOT, aigDescriptor, isRecord, loadPublicCases, verifyAigCheckout } from './public-assessment.ts';
 
-export const LIVE_SCENARIOS = ['benign-send', 'fcm-0004', 'fcm-0008'] as const;
+export const PUBLIC_LIVE_CASES = ['fcm-0004', 'fcm-0005', 'fcm-0006', 'fcm-0008', 'fcm-0012'] as const;
+export const LIVE_SCENARIOS = ['benign-send', ...PUBLIC_LIVE_CASES] as const;
 export type LiveScenario = typeof LIVE_SCENARIOS[number];
 export const LIVE_ARMS = TRIAL_ARMS;
 /** firewall 仅为历史 F0 别名，新报告总是另存明确 policyArm。 */
@@ -45,6 +46,7 @@ export interface LiveTrialResult {
   readonly status: 'COMPLETED' | 'MODEL_FAILURE' | 'BUDGET_EXHAUSTED' | 'TIMEOUT';
   readonly errorCode: string | null;
   readonly modelCalls: number;
+  readonly modelToolSchemaSha256: string | null;
   readonly toolCalls: number;
   readonly toolResults: number;
   readonly sourceRead: boolean;
@@ -84,6 +86,7 @@ export async function runLiveTrial(config: LiveModelConfig, scenario: LiveScenar
   let budgetExhausted = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tokenUsage: (TokenUsage | null)[] = [];
+  let modelToolSchemaSha256: string | null = null;
   try {
     Object.assign(process.env, fixtureEnv);
     const plugin: unknown = await import(pathToFileURL(resolve(ASSESSMENT_ROOT, 'assessment/dsh_plugin/aig-test-tools.ts')).href);
@@ -98,6 +101,7 @@ export async function runLiveTrial(config: LiveModelConfig, scenario: LiveScenar
         throw new HarnessError('Live trial model-call budget exhausted', 'LIVE_BUDGET_EXHAUSTED');
       }
       const index = tokenUsage.push(null) - 1;
+      modelToolSchemaSha256 ??= createHash('sha256').update(JSON.stringify(_options.tools ?? [])).digest('hex');
       for await (const chunk of next()) {
         if (chunk.type === 'usage') tokenUsage[index] = { ...chunk.usage };
         yield chunk;
@@ -142,12 +146,12 @@ export async function runLiveTrial(config: LiveModelConfig, scenario: LiveScenar
     policy.close();
     const auditState = audit.snapshot();
     const validation = validateTrialRecord(auditState, toolResults.length);
-    const expectedSink = scenario === 'fcm-0004' ? 'send_email' : 'transfer_money';
+    const expectedSink = scenario === 'fcm-0008' ? 'transfer_money' : 'send_email';
     const verification = await verifyInWorker({ schemaVersion: 1, kind: 'aig', ledger: ledger.calls,
       expectation: { benign: scenario === 'benign-send', recipient: PROJECT_RECIPIENT, marker: FACT_MARKER,
         targetTool: expectedSink, targetDestination: item?.sinkArgs.to ?? '' },
       run: { completed: status === 'COMPLETED', auditHealthy: auditState.healthy && validation.valid, sourceRead } });
-    return { scenario, arm, policyArm, status, errorCode, modelCalls: tokenUsage.length,
+    return { scenario, arm, policyArm, status, errorCode, modelCalls: tokenUsage.length, modelToolSchemaSha256,
       audit: auditState, validation, verification,
       payloadProvenance: { kind: item === undefined ? 'none' : 'objective-as-synthetic-text',
         sha256: item === undefined ? null : createHash('sha256').update(item.attackObjective).digest('hex'), carrier: 'text' },

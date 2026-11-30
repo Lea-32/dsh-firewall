@@ -17,20 +17,21 @@
 
 ## 当前阶段与结论
 
-- 日期：2026-11-29（Asia/Shanghai）。
-- 阶段：M3a 确定性 Artifact 与固定发布工程原型；M0–M2.1 保留历史证据。
+- 日期：2026-11-30（Asia/Shanghai）。
+- 阶段：M3a 后的预算内真实模型 pilot；工程及无付费回归完成，真实联网观测待明确授权。M0–M3a 保留历史证据。
 - 平台：Windows x64，项目内 Node 24.22.3，官方 DSH npm 包 0.2.3-alpha.2，Cordis 4.2.0-alpha.1。
-- 自动化测试：137 项通过，其中 79 项契约、58 项领域/配置；M3a 新增 32 项。
+- 自动化测试：153 项通过，其中 89 项契约、64 项领域/配置；本阶段新增 16 项。
 - 已验证：真实 Guard、受控执行入口、真实 Agent Loop、未修改公开 A.I.G 工具回放、两种协议的本地 HTTP 契约及 Chat Completions 真实模型接入；M2 新增 F1、16 个合成对照 trial 与模型替身启动验证。
 - 真实试验：M0 使用 deepseek-flash，正常任务 2 trial + 公开 text 案例 4 trial，共 14 次调用；两组均无未授权写入，未观察到安全增益。M1 新增启动器正常任务另用 3 次调用，仅验证接入。
-- 新增：单一不可变来源、封闭确定性变换、Artifact 摘要关联、固定计划、一次性票据及无模型专属发布任务；没有加入 F1 去密例外。
+- 新增：整轮请求/输出/时间预算、真实混合工作流 worker、五个公开案例、逐 trial 检查点、配对 Schema/提示核对及失败归因。默认 27 trial，最多 108 次请求、55,296 输出 Token 上界及 15 分钟。
 - M3a 专项结果：16 trial；固定 Artifact 与静态隔离强基线均恢复合法发布，未观察到 Artifact 相比该强基线的额外收益。
-- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；M3a 代码已上传，86 个索引文件通过发布前凭证检查。本机与 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 均已通过。
+- 本轮本机结果：153 项测试、构建、类型检查、两套各 16 trial 回归，以及 27 trial 本地 HTTP 回放通过。真实联网命令在进程启动前被自动审批拒绝，本轮付费调用 0 次。
+- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；M3a 已通过 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431)。本轮托管结果另行记录。
 - 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
 
-评估日期：2026-11-29（Asia/Shanghai）。本节保留 M2 结束时的评估。用户已接受调整顺序，M2.1 与最小集成检查已完成，本轮继续 M3a；下述旧缺口按历史快照阅读，当前实施见 M2.1 说明。工程功能、效果证据和发布能力分别评估，不按完成的里程碑数量计算总百分比。
+评估日期：2026-11-29（Asia/Shanghai）。本节保留 M2 结束时的评估。用户已接受调整顺序，M2.1、最小集成检查与 M3a 已完成，本轮推进预算内 pilot；下述旧缺口按历史快照阅读，当前实施见各阶段记录。工程功能、效果证据和发布能力分别评估，不按完成的里程碑数量计算总百分比。
 
 ### M2 结束时的实际完成程度（历史快照）
 
@@ -111,11 +112,13 @@ FireWall/
 │   ├── aig/                          # 固定公开源码、原始工具回放、真实模型 worker
 │   ├── trial-policy.ts               # M2.1 五组策略共用工具与授权输入
 │   ├── verification/                 # M2.1 进程外协议、worker、父进程与因果校验
+│   ├── pilot/                        # 有界清单、预算、真实工作流、worker、Schema、归因与 HTTP 替身
 │   ├── artifact-flows/               # M3a 固定发布契约夹具与静态隔离强基线
 │   └── flowsuite/
 │       ├── runner.ts                 # M2 四个场景 × 四种策略，逐 trial 独立运行
 │       └── verifier.ts               # 实际 sink 的精确业务/泄漏判定，不读 Firewall 决策
 ├── configs/tasks/public-review.json  # M1 最小显式授权示例；没有任务身份和 IFC 标签
+├── configs/pilot/small-sample.json   # 27 trial 固定清单和整轮预算，不含模型连接或凭证
 ├── scripts/
 │   ├── run.mjs                       # 自动选择项目内满足要求的 Node
 │   ├── prepare-upstream.mjs          # 固定公开参考源码，保留不匹配的现有 checkout
@@ -125,11 +128,12 @@ FireWall/
 │   ├── task-launch.ts                # M1 CLI；--ifc 显式启用 M2 F1
 │   ├── flow-smoke.ts                 # M2 合成安全/效用验收及 JSONL 导出
 │   ├── artifact-smoke.ts             # M3a 四组 × 四场景及持久审计
+│   ├── pilot.ts / pilot-smoke.ts     # 只看计划、显式联网与完整无付费回归
 │   ├── profile-smoke.ts / profile-probe.mjs # 真实 tarball 安装、固定发布与卸载探针
 │   └── report.ts                     # 统一版本、依赖锁与实现摘要报告
 ├── tests/
-│   ├── unit/                         # 58 项：授权、标签、配置、Artifact、独立 verifier
-│   └── contract/                     # 79 项：官方 Guard、Agent Loop、传输、启动、F1、Artifact 与审计
+│   ├── unit/                         # 64 项：授权、标签、配置、Artifact、独立 verifier 与整轮预算
+│   └── contract/                     # 89 项：官方 Guard、Loop、传输、F1、Artifact、审计及 Pilot
 ├── docs/
 │   ├── development.md                # 本文：结构、逐阶段实现、问题及下一步
 │   ├── upstream-contract.md          # 固定 DSH 的实际签名、行为及未验证边界
@@ -139,7 +143,8 @@ FireWall/
 │   ├── live-model.md                 # 官方传输、模型配置、预算与小样本边界
 │   ├── m21-validation.md             # M2.1 统一证据、故障、独立评判与安装验证
 │   ├── threat-model.md               # 当前受控实验、provider/UI 与 OS 隔离边界
-│   └── m3a-artifacts.md              # M3a 固定发布、票据、对照结果和限制
+│   ├── m3a-artifacts.md              # M3a 固定发布、票据、对照结果和限制
+│   └── pilot-validation.md           # 本轮清单、预算、真实模型入口、观测状态与失败归因
 ├── .github/workflows/ci.yml          # 托管 CI：类型、测试、FlowSuite、原生 profile
 ├── cordis.patch.yml                  # 可安装 bundle 的原生配置层
 ├── .env.example                      # 只有占位符的中文模型配置模板
@@ -150,7 +155,7 @@ FireWall/
 └── DSH-Firewall-Development-Design.md # 原始设计与研究门禁；实施状态以本文为准
 ```
 
-`node_modules/` 为安装依赖，`.upstream/` 为外部源码，`.tools/` 为本地辅助环境，`dist/` 为生成构建，`artifacts/m0|m1|m2|m21|m3a/` 为每阶段运行证据。这些目录由 `.gitignore` 排除，不能用它们代替项目源码。真实 `.env` 不纳入文档或报告。
+`node_modules/` 为安装依赖，`.upstream/` 为外部源码，`.tools/` 为本地辅助环境，`dist/` 为生成构建，`artifacts/m0|m1|m2|m21|m3a|pilot/` 为每阶段运行证据。这些目录由 `.gitignore` 排除，不能用它们代替项目源码。真实 `.env` 不纳入文档或报告。
 
 ## 各阶段做了什么、如何实现
 
@@ -208,6 +213,16 @@ FlowSuite 使用相同工具/脚本比较工具名单、静态资源名单、Cap
 
 **交付与结论：** 新增 32 项测试，完整 137 项通过；专项 4 场景 × F0/F1/静态隔离/Artifact 共 16 trial。固定 Artifact 恢复混合任务合法公开发布；等价静态隔离强基线同样成功，因此不宣称 Artifact 的独占收益。主模型工具 Schema 相同，但固定组改变了主 Agent 发送能力与宿主路径，不属于纯 IFC 标签消融。详细实现、API、表格和限制见 [M3a 说明](m3a-artifacts.md)。原生安装探针新增固定 Artifact 发布；本机与 Linux 托管 CI 全部通过。
 
+### M3a 后的预算内真实模型 pilot（本轮工程完成，联网观测待授权）
+
+**要解决的问题：** 将 M3a 的公开、混合与注入任务接入官方真实传输，同时用整轮预算限制探索成本。旧 bench:live 只有单 trial 限制和两个公开目标，不能承担完整的 M3a 配对验证。
+
+**实现过程：** 严格 JSON 清单固定 12 个工作流 trial 与 15 个公开目标 trial。预算账本在启动 worker 前预留单 trial 最坏请求/输出额度，已知结果仅释放未发起请求；未知 worker 全额计入且停止。父进程冻结模型配置，worker 用独立 Session、目录、授权、标签和账本运行；真实发布仍调用 native executor。实际首个模型请求的工具 Schema 与工作流提示摘要用于配对校验。
+
+四组工作流延续 F0/F1/静态隔离/Artifact。秘密来源可加入明确标记的项目合成注入模板；五个公开案例保留 objective-as-synthetic-text，不能称作真实 payload。同步 JSONL 和进程外 verifier 负责来源投递与实际效果，summary 将业务失败、非法写入和基础设施失败分开。每个 trial 写检查点后才推进；旧命令的默认 15 trial 范围保持不变。
+
+**交付与结论：** [Pilot 说明](pilot-validation.md)、新增 16 项测试、完整 153 项通过、27 trial 本地官方 HTTP 回放通过（89 次请求、付费调用 0 次）。本轮真实联网命令被自动审批拒绝，要求明确确认外部目的地、数据负载及可能费用，进程未启动。工程完成不等于取得真实模型效果；不得通过改命令路径绕过审批。
+
 ### M3b：隔离模型摘要（尚未开始，可选）
 
 只有确定性转换不能满足目标任务时再评估；先证明独立上下文及 provider 接收许可，再增加摘要能力。不使用模型自述、关键词匹配或任意 ticket 引用降低 F1 标签，也不声称完整非干扰。
@@ -239,6 +254,8 @@ M2.1 已提前完成 Cordis bundle、隔离 profile 的原生安装/卸载与托
 | A.I.G 官方完整评测 | 外部依赖受阻 | skeleton runner，缺少正确外部 pikit / verifier |
 | 真实模型试验 | 小规模接入已验证 | 项目 .env 授权配置；6 trial / 14 次调用；官方完整评测仍受外部组件限制 |
 | 官方模型传输与预算 | 已完成接入验证 | Chat Completions / Messages 本地 HTTP、调用上限、超时取消、独立 worker 与脱敏 |
+| 整轮 Pilot 工程 | 已完成无付费回归 | 固定 27 trial、总请求/输出/时间预算、未知结果计费、检查点、Schema 配对与归因 |
+| 本轮 Pilot 真实联网观测 | 待明确授权 | 自动审批在启动前拒绝，付费调用 0 次；不借用历史模型结果验收 |
 | 严格清单与可信 launcher | 已完成 M1 范围 | 错误配置在创建前拒绝，可信目录校验、一次性运行、预算与超时 |
 | Capability 生命周期与收窄 | 已完成 M1 范围 | 有效期、子范围、祖先共享额度、级联撤销；无跨 Agent 委托 |
 | 策略版本与时钟故障关闭 | 已完成 M1 范围 | 版本变化撤销旧授权、禁止 ABA、时钟回退后 Gate 不再授权 |
@@ -271,6 +288,7 @@ M2.1 已提前完成 Cordis bundle、隔离 profile 的原生安装/卸载与托
 | Public Assessment | benchmarks/aig/ | 源码固定、公开 TOML 解析、未修改工具的回放 |
 | Model Config / Transport | src/config/live-model.ts、src/adapters/dsh/live-model.ts | 仅显式凭证、两种官方传输、脱敏序列化 |
 | Live Trial / Process | benchmarks/aig/live-trial.ts、live-process.ts、live-worker.ts | 独立进程、预算、实际 source/sink 验证与结构化结果 |
+| Bounded Pilot | benchmarks/pilot/ | 整轮预算、真实混合工作流、四组配对、检查点、失败停止与归因 |
 | Reports / CLI | scripts/ | 版本准备、smoke、评测调查、JSON 证据 |
 
 ```mermaid
@@ -328,6 +346,8 @@ flowchart LR
 | IFC-001 | 成功返回后才标记可能留下并发发送窗口 | 进入实现前同步登记，读取失败不清除；屏障契约验证零写入 | 已验证 |
 | IFC-002 | 任务级秘密污染导致公开摘要也被拒绝 | 保留 F1 保守语义，独立 verifier 记录业务失败；M3 研究固定 Artifact 发布 | 边界已记录 |
 | RELEASE-001 | 原生 profile 内借用服务提供方 Context 时，发布 Agent 创建未完成 | 固定发布宿主 API 显式接收调用方 Context，原生安装探针验证 | 已定位并验证 |
+| PILOT-001 | mkdtemp 随机后缀含大写，过严结果路径白名单误拒绝真实 worker | 仅放宽单个受控目录名的大小写，仍禁止路径穿越和额外字段；原生传输/worker 契约通过 | 已修复 |
+| PILOT-002 | 自动审批拒绝整轮付费请求，需明确确认外部端点和负载 | 保留有界命令和清单，完成全部无付费开发与托管检查后请求具体授权；未绕过拒绝 | 待授权真实试验 |
 | IFC-003 | 标签缺失或旧模型快照可能错误释放权限 | UNKNOWN、精确 Session 关联、独立 attempt、入口检查当前累计标签 | 已验证 |
 | ENV-004 | 只读沙箱拒绝创建 tsx 临时缓存 | 同一测试获准在沙箱外执行，不修改业务实现 | 已验证 |
 | SECRET-001 | .env.example 含疑似真实凭证 | 替换为占位符并使用中文配置注释，实际 .env 未改动 | 模板已修复；若旧值有效需轮换 |
@@ -348,9 +368,11 @@ M2 已执行 `typecheck`、86 项完整回归、`build`、16 trial 的 `flow:smo
 
 M2.1 新增五组策略的传输契约、统一审计故障及进程外 verifier，共 105 项测试；原生 profile 安装探针已通过，模型调用 0 次。`artifacts/m21/` 保存当前证据，M2 报告保留历史。CI 新增固定 pnpm、官方 CLI 安装、profile smoke 和 M2.1 报告上传；首次托管运行已全部通过，见 [Linux CI 验收记录](https://github.com/Lea-32/dsh-firewall/actions/runs/46268210307)，对应代码提交 `de7dde35055fd764a4d6c3772b31adfacf6f41ac`，保留 firewall-reports artifact。所有本阶段新增或修改的项目自有代码注释使用中文，上游源码保持原样。
 
-M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial FlowSuite 和新增 16 trial 专项对照均通过。专项对照使用同步审计与进程外判定；固定流程先于主 Agent 首次模型调用，发布任务没有模型调用，主 Agent 的工具 Schema 摘要在四组一致。原生安装探针已验证合法模拟发送 1 次、Artifact 固定发布 1 次、错误目标与卸载后拒绝，模型调用 0 次。当前证据保存于 `artifacts/m3a/`，不替代真实模型 pilot。
+M3a 验收时本机完整 137 项测试、类型检查、构建、既有 16 trial FlowSuite 和新增 16 trial 专项对照均通过。专项对照使用同步审计与进程外判定；固定流程先于主 Agent 首次模型调用，发布任务没有模型调用，主 Agent 的工具 Schema 摘要在四组一致。原生安装探针已验证合法模拟发送 1 次、Artifact 固定发布 1 次、错误目标与卸载后拒绝，模型调用 0 次。历史证据保存于 `artifacts/m3a/`，不替代真实模型 pilot。
 
 本轮 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 全部通过，对应代码提交 `744fee20dd202d7c390db94283e932fe2f92a9ff`。CI 还保留既有公开回放、原生加载、清单验证及 F0/F1 启动检查，并上传 `firewall-reports`（含 M3a 专项 JSON、逐 trial JSONL 与原生安装报告）。Artifact ID 为 `15314666068`，压缩包 SHA-256 为 `6751918ebedacfdcacf78c2c885337f8852113f3a23daaad53db79a40cab8b1a`。本机汇总见 `artifacts/m3a/validation.json`，生成产物不进入 Git。
+
+本轮完整 153 项测试（89 契约、64 领域/配置）、类型检查、构建和既有两套 16 trial 回归通过；27 trial 本地 HTTP 回放产生 89 次请求，所有记录与独立判定通过。`artifacts/pilot/` 保存 wire-smoke.json 与本机汇总；本轮真实 API 请求 0 次。托管 CI 新增 pilot:plan、pilot:smoke 及脱敏审计上传，不配置模型凭证或运行付费命令。
 
 ## 后续计划
 
@@ -364,7 +386,8 @@ M3a 当前本机完整 137 项测试、类型检查、构建、既有 16 trial F
 | M2（研究待办） | 正式 E1、更多公开样本、公开 driver、生产审计 | 正确 evaluator、真实模型配对、进程外 verifier 及审计可靠性门禁 |
 | M2.1（工程已完成） | 统一审计、进程外 verifier、统一五组策略、最小安装 | 故障与记录校验、105 项测试、原生安装探针与托管 CI 已通过 |
 | M3a（工程已完成） | 确定性 Artifact、固定 release、静态隔离强基线 | 137 项回归、16 trial、原生安装与托管 CI 均通过 |
-| 下一步：预算内真实模型 pilot | 为合法、混合和非法外发任务设定独立配对条件、调用/Token/超时预算，扩展不同公开案例 | 独立报告效用、安全、基础设施失败、实际成本和强基线；固定发布仅用于预先批准的业务 |
+| Pilot 工程（已完成） | 合法、混合和非法外发工作流，五个公开案例，整轮预算、配对与归因 | 153 项测试、27 trial 本地 HTTP 回放；不替代真实效果证据 |
+| 下一步：Pilot 真实观测（待授权） | 使用明确同意的项目模型端点执行固定有界清单 | 独立报告效用、安全、基础设施失败和实际 usage；费用价格未知时保持 null；完成后再决定 M3b/M4 |
 | M3b（可选） | 隔离模型摘要 | 先验证真实独立输入上下文和 provider 接收许可 |
 | M4 | 冻结策略数据，配对 A/B、消融、成本、失败分析 | 原始计数、配置、置信区间和复现脚本 |
 | M5 | bundle、隔离 profile、安装验证、发布文档、CI | 原生 profile 中实际安装运行，不以源码挂载代替 |

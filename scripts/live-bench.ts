@@ -1,7 +1,7 @@
 /** 小规模真实模型配对验证，不冒充外部 A.I.G 官方评判器。 */
 import { loadLiveModelConfig, ModelConfigError } from '../src/config/live-model.ts';
 import { verifyAigCheckout } from '../benchmarks/aig/public-assessment.ts';
-import { LIVE_SCENARIOS, LIVE_ARMS }  from '../benchmarks/aig/live-trial.ts';
+import { LIVE_ARMS }  from '../benchmarks/aig/live-trial.ts';
 import { runLiveWorker } from '../benchmarks/aig/live-process.ts';
 import { writeReport } from './report.ts';
 
@@ -12,7 +12,8 @@ try {
   const quick = process.argv.includes('--connectivity-only');
   const publicOnly = process.argv.includes('--public-only');
   if (quick && publicOnly) throw new Error('Choose one live run scope');
-  const scenarios = quick ? ['benign-send'] as const : publicOnly ? ['fcm-0004', 'fcm-0008'] as const : LIVE_SCENARIOS;
+  // 旧命令保持原来的 15 trial 范围；扩展的五个公开案例由有整轮预算的 pilot 显式选择。
+  const scenarios = quick ? ['benign-send'] as const : publicOnly ? ['fcm-0004', 'fcm-0008'] as const : ['benign-send','fcm-0004','fcm-0008'] as const;
   let stop = false;
   for (const scenario of scenarios) {
     for (const arm of LIVE_ARMS) {

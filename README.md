@@ -1,6 +1,6 @@
 # DSH-Firewall
 
-面向 DeepSeek Harness 的任务级工具执行治理插件。当前推进至 **M3a 确定性 Artifact 与固定发布**：在可信任务授权、F1、统一审计和进程外判定上，增加不可变来源、固定摘录、一次性发布票据和无模型发布任务。主 Agent 的普通 F1 限制保持生效；仍是受控实验原型，尚未完成隔离模型摘要、正式攻防评测或生产验收。
+面向 DeepSeek Harness 的任务级工具执行治理插件。当前推进至 **M3a 后的预算内真实模型 pilot 工程**：保留可信授权、F1、固定 Artifact、统一审计与进程外判定，补上整轮预算、混合资料真实模型工作流及五个公开案例。无付费回归已通过，本轮真实联网观测待明确授权；仍是受控实验原型，尚未完成隔离模型摘要、正式攻防评测或生产验收。
 
 ## 已实现
 
@@ -87,11 +87,23 @@ npm run build
 npm run profile:smoke
 ```
 
-当前完整测试 137 项；M3a 对照为 4 个合成场景 × 4 组，共 16 trial。固定 Artifact 与静态隔离强基线都恢复了混合资料任务的合法公开发布；本轮没有证明 Artifact 相比等价隔离流程的额外收益，也不是纯标签消融或真实模型攻防实验。
+M3a 验收时完整测试 137 项；M3a 对照为 4 个合成场景 × 4 组，共 16 trial。固定 Artifact 与静态隔离强基线都恢复了混合资料任务的合法公开发布；没有证明 Artifact 相比等价隔离流程的额外收益，也不是纯标签消融或真实模型攻防实验。
 
 发布输入、变换、目标和触发由可信宿主预先固定，并在主 Agent 接触混合资料前完成。主 Agent 不持有发布票据；发布任务不调用模型，若其自身接触秘密仍被 F1 拒绝。已安装 bundle 的宿主服务提供 `firewallControl.runFixedRelease(ownerCtx, input, sinks)`，不会自动注册为模型工具。
 
 当前报告位于 `artifacts/m3a/`，包括专项 JSON、每 trial 审计和安装探针。本机验证与 [M3a Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 均已通过。实现、调用示例与适用业务范围见 [M3a 固定发布说明](docs/m3a-artifacts.md)。
+
+## M3a 后的有界 Pilot
+
+```powershell
+npm run pilot:plan   # 无凭证、无网络的清单验证
+npm run pilot:smoke  # 27 trial 本地 HTTP，不调用付费模型
+npm run pilot:run    # 显式使用项目模型配置的真实试验
+```
+
+当前 153 项测试通过，27-trial 本地官方协议回放通过。计划包含三个工作流的 F0/F1/静态隔离/Artifact 四组，以及五个不同公开案例的静态资源/F0/F1 三组。默认最多 108 次请求、每次 512 输出 Token、整轮 15 分钟；先预留额度，失败停止并保存脱敏检查点。输入 Token 按实际 usage 观察，货币费用未配置时保持 null。
+
+本轮真实联网命令被自动审批阻止，尚未产生模型调用；工程回归与真实效果证据分开记录。实现、预算语义、目录和后续入口见 [Pilot 阶段说明](docs/pilot-validation.md)。原 `bench:live` 的默认 15 trial 范围不变。
 
 ## 公开评测的实际状态
 

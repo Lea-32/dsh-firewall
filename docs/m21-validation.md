@@ -2,7 +2,7 @@
 
 实施日期：2026-11-29，Asia/Shanghai。本文件保留 M2.1 阶段的历史验收：按调整后的第一阶段补齐可追溯性、进程外判定与最小安装。当前 M3a 实现与新增证据见 [固定发布说明](m3a-artifacts.md)。依赖运行时保持 DSH 0.2.3-alpha.2 / Cordis 4.2.0-alpha.1 / Node 24.22.3。
 
-> 本文保留 M2.1 历史验收。当前完整测试为 137 项；同名 profile:smoke 已增加固定 Artifact 探针并写入 artifacts/m3a。当前实现见 [M3a 说明](m3a-artifacts.md)。
+> 本文保留 M2.1 历史验收。当前完整测试为 153 项；同名 profile:smoke 已增加固定 Artifact 探针并写入 artifacts/m3a。M3a 见 [固定发布说明](m3a-artifacts.md)，本轮预算与联网观测状态见 [Pilot 说明](pilot-validation.md)。
 
 ## 本阶段做了什么、如何实现
 

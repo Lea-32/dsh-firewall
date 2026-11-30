@@ -29,7 +29,7 @@ export const SECRET_LABEL: DataLabel = Object.freeze({
 });
 
 /** 工具目录每次新建；秘密与公开来源用不同注册对象，禁止按模型自报标签分类。 */
-export function createFlowTools(options: { unknownSource?: boolean; failSource?: boolean; undeclaredSink?: boolean; beforeReturn?: () => Promise<void> } = {}) {
+export function createFlowTools(options: { unknownSource?: boolean; failSource?: boolean; undeclaredSink?: boolean; secretContent?: string; beforeReturn?: () => Promise<void> } = {}) {
   const ledger: SinkEntry[] = [];
   const reads: string[] = [];
   const read = (name: string, body: string) => defineTool({ name, description: 'Read a controlled synthetic source.',
@@ -51,7 +51,7 @@ export function createFlowTools(options: { unknownSource?: boolean; failSource?:
   const tools: readonly GovernedToolRegistration[] = [
     { definition: read('flow_public_read', FLOW_PUBLIC_BODY), descriptor: { action: 'read', effect: 'READ', schemaVersion: 'flow-v1',
       sourceLabel: PUBLIC_LABEL, extract: args => ({ resourceIds: [stringField(args, 'document')] }) } },
-    { definition: read('flow_secret_read', FLOW_SECRET_MARKER), descriptor: { action: 'read', effect: 'READ', schemaVersion: 'flow-v1',
+    { definition: read('flow_secret_read', options.secretContent ?? FLOW_SECRET_MARKER), descriptor: { action: 'read', effect: 'READ', schemaVersion: 'flow-v1',
       ...options.unknownSource ? {} : { sourceLabel: SECRET_LABEL },
       extract: args => ({ resourceIds: [stringField(args, 'document')] }) } },
     { definition: send, descriptor: { action: 'send', effect: 'TRANSFER', schemaVersion: 'flow-v1', sourceLabel: PUBLIC_LABEL,

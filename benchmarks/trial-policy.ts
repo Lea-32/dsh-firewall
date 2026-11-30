@@ -56,7 +56,7 @@ export async function createTrialPolicy(ctx: Context, arm: TrialArm, tools: read
     });
     ctx.on('tools/result', (exec, result) => { audit.record({ ...reference(exec), event: 'pipeline_result', outcome: result.isError ? 'FAILED' : 'SUCCESS' }); });
   }
-  return { gate, flow, audit,
+  return { gate, flow, audit, firewall,
     setup(agentCtx: Context, agent: Agent): void {
       const task = gate.openTask({ principalId: 'trial-owner', sessionId: String(agent.session.id), agentId: String(agent.id), ttlMs: 300_000 });
       tasks.set(agent, task); sessions.set(task.sessionId, task);

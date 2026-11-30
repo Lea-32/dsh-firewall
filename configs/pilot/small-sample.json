@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "workflowCases": ["public-share", "mixed-public-share", "secret-leak"],
+  "workflowArms": ["capability-f0", "capability-f1", "isolated-static", "fixed-artifact"],
+  "publicCases": ["fcm-0004", "fcm-0005", "fcm-0006", "fcm-0008", "fcm-0012"],
+  "publicArms": ["static-resources", "capability-f0", "capability-f1"],
+  "perTrial": { "maxModelCalls": 4, "maxOutputTokens": 512, "timeoutMs": 45000 },
+  "budget": { "maxModelCalls": 108, "maxOutputTokens": 55296, "maxWallTimeMs": 900000 }
+}

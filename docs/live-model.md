@@ -1,5 +1,7 @@
 # 真实模型接入与小样本试验
 
+2026-11-30 更新：M3a 后新增有整轮预算的 `pilot:plan` / `pilot:run`，覆盖混合资料、固定发布及五个公开案例，详见 [Pilot 实现与验证](pilot-validation.md)。原 `bench:live` 的默认 15 trial 范围保持不变；以下保留该旧入口的配置和指标。
+
 ## 配置
 
 只读取项目根目录的 `.env` 和当前进程继承的同名 DSH_* 变量；继承变量优先。不扫描用户目录、其他项目或其他服务的密钥，也不会自动把 OPENAI_API_KEY / DEEPSEEK_API_KEY 发给当前端点。

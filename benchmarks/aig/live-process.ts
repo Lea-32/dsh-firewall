@@ -15,7 +15,7 @@ export interface WorkerFailure {
 }
 
 /** 每个试验使用新进程，除 Agent 协作取消外再设置进程硬期限。 */
-export function runLiveWorker(config: LiveModelConfig, scenario: LiveScenario, arm: LiveArm): Promise<LiveTrialResult | WorkerFailure> {
+export function runLiveWorker(config: LiveModelConfig, scenario: LiveScenario, arm: LiveArm, options:{hardTimeoutMs?:number}={}): Promise<LiveTrialResult | WorkerFailure> {
   return new Promise(resolve => {
     const path = fileURLToPath(new URL('./live-worker.ts', import.meta.url));
     const env = { ...process.env, DSH_MODEL_PROTOCOL: config.protocol, DSH_BASE_URL: config.baseURL,
@@ -25,7 +25,7 @@ export function runLiveWorker(config: LiveModelConfig, scenario: LiveScenario, a
     const child = spawn(process.execPath, ['--import', 'tsx', path, scenario, arm],
       { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false });
     let output = '';
-    const timer = setTimeout(() => { child.kill(); }, config.timeoutMs + 10_000);
+    const timer = setTimeout(() => { child.kill(); }, Math.min(options.hardTimeoutMs??Infinity,config.timeoutMs + 10_000));
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
       output += chunk;
