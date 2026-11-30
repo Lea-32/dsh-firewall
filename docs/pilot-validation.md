@@ -84,7 +84,7 @@ npm run pilot:run    # 使用项目显式模型连接，执行有预算的真实
 
 本轮真实联网命令在进程启动前被自动审批拒绝，原因为需明确确认外部模型端点、数据负载及可能费用。没有发送任何本轮付费请求，也没有真实效果或费用数据；等待用户明确授权后只执行清单中的有界一轮。不会改变命令路径或降低权限要求来绕过拒绝。
 
-工程与联网观测分别验收；托管 CI 结果在实际完成后补入开发记录。本机汇总保存在 `artifacts/pilot/validation.json`。
+工程与联网观测分别验收。[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46340944154) 已全部通过，对应代码提交 `3496581940d0270c1d782e01ae70533d778a5bae`；归档 firewall-reports（Artifact ID `15342287209`），验证 153 项测试、27 trial 本地 HTTP、既有两套 16 trial 和原生安装。本机汇总保存在 `artifacts/pilot/validation.json`；归档摘要见 [开发记录](development.md#验证证据)。
 
 ## 下一阶段入口
 

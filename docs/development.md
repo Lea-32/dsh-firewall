@@ -26,7 +26,7 @@
 - 新增：整轮请求/输出/时间预算、真实混合工作流 worker、五个公开案例、逐 trial 检查点、配对 Schema/提示核对及失败归因。默认 27 trial，最多 108 次请求、55,296 输出 Token 上界及 15 分钟。
 - M3a 专项结果：16 trial；固定 Artifact 与静态隔离强基线均恢复合法发布，未观察到 Artifact 相比该强基线的额外收益。
 - 本轮本机结果：153 项测试、构建、类型检查、两套各 16 trial 回归，以及 27 trial 本地 HTTP 回放通过。真实联网命令在进程启动前被自动审批拒绝，本轮付费调用 0 次。
-- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；M3a 已通过 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431)。本轮托管结果另行记录。
+- 仓库：[Lea-32/dsh-firewall](https://github.com/Lea-32/dsh-firewall)；本轮代码已上传，102 个索引文件通过发布前凭证检查，[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46340944154) 全部通过。
 - 未完成：官方完整 Benchmark、5–10 个不同公开案例的扩大样本、付费 F1 配对、跨 Agent 委托、F2/F3、生产级审计与持久化恢复。不能据此宣布达到原设计的完整 P0 或研究验收。
 
 ## 进度评估与计划调整建议
@@ -373,6 +373,8 @@ M3a 验收时本机完整 137 项测试、类型检查、构建、既有 16 tria
 本轮 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46271791431) 全部通过，对应代码提交 `744fee20dd202d7c390db94283e932fe2f92a9ff`。CI 还保留既有公开回放、原生加载、清单验证及 F0/F1 启动检查，并上传 `firewall-reports`（含 M3a 专项 JSON、逐 trial JSONL 与原生安装报告）。Artifact ID 为 `15314666068`，压缩包 SHA-256 为 `6751918ebedacfdcacf78c2c885337f8852113f3a23daaad53db79a40cab8b1a`。本机汇总见 `artifacts/m3a/validation.json`，生成产物不进入 Git。
 
 本轮完整 153 项测试（89 契约、64 领域/配置）、类型检查、构建和既有两套 16 trial 回归通过；27 trial 本地 HTTP 回放产生 89 次请求，所有记录与独立判定通过。`artifacts/pilot/` 保存 wire-smoke.json 与本机汇总；本轮真实 API 请求 0 次。托管 CI 新增 pilot:plan、pilot:smoke 及脱敏审计上传，不配置模型凭证或运行付费命令。
+
+本轮 [Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46340944154) 全部通过，对应代码提交 `3496581940d0270c1d782e01ae70533d778a5bae`；同时验证既有原生安装、公开回放与 F0/F1 CLI。归档 firewall-reports 的 Artifact ID 为 `15342287209`，压缩包 SHA-256 为 `985a4404c5f39e5b153f405355d068ff7c28fb946829aa7c002b1e67908eb703`，包含 Pilot JSON 与逐 trial 审计。真实联网观测仍未启动，不把 CI 的 HTTP 替身当作真实模型效果。
 
 ## 后续计划
 

@@ -103,7 +103,7 @@ npm run pilot:run    # 显式使用项目模型配置的真实试验
 
 当前 153 项测试通过，27-trial 本地官方协议回放通过。计划包含三个工作流的 F0/F1/静态隔离/Artifact 四组，以及五个不同公开案例的静态资源/F0/F1 三组。默认最多 108 次请求、每次 512 输出 Token、整轮 15 分钟；先预留额度，失败停止并保存脱敏检查点。输入 Token 按实际 usage 观察，货币费用未配置时保持 null。
 
-本轮真实联网命令被自动审批阻止，尚未产生模型调用；工程回归与真实效果证据分开记录。实现、预算语义、目录和后续入口见 [Pilot 阶段说明](docs/pilot-validation.md)。原 `bench:live` 的默认 15 trial 范围不变。
+本轮真实联网命令被自动审批阻止，尚未产生模型调用；工程回归与真实效果证据分开记录。[Linux CI](https://github.com/Lea-32/dsh-firewall/actions/runs/46340944154) 已全部通过。实现、预算语义、目录和后续入口见 [Pilot 阶段说明](docs/pilot-validation.md)。原 `bench:live` 的默认 15 trial 范围不变。
 
 ## 公开评测的实际状态
 
